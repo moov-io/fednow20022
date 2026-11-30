@@ -4,11 +4,33 @@ import (
 	"strings"
 )
 
+// ErrorCode describes a status reason code that IsError knows.
+//
+// These codes are not FedNow codes. See IsError.
 type ErrorCode struct {
 	Code        string
 	Description string
 	Level       ErrorLevel
+
+	// Source tells where the code comes from: SourceTCHRTP or
+	// SourceISO20022.
+	Source CodeSource
 }
+
+// CodeSource tells where a code in the IsError table comes from.
+type CodeSource string
+
+const (
+	// SourceTCHRTP is a proprietary numeric code of The Clearing House RTP
+	// network (TCH RTP), some of them for Zelle. The FedNow Service does not
+	// define these codes.
+	SourceTCHRTP CodeSource = "TCH RTP"
+
+	// SourceISO20022 is a code in the format of the ISO 20022 external
+	// status reason codes. Its Description and Level come from the TCH RTP
+	// table and are not checked against FedNow.
+	SourceISO20022 CodeSource = "ISO 20022"
+)
 
 type ErrorLevel string
 
@@ -34,17 +56,47 @@ const (
 	ErrLogic ErrorLevel = "Logic Bug"
 )
 
+// IsError returns the ErrorCode for code, or nil if the table does not have
+// code. It ignores case.
+//
+// The table is not a FedNow code list. It was copied from
+// github.com/moov-io/rtp20022, which is for The Clearing House RTP network.
+// It holds:
+//   - ISO 20022 external status reason codes (for example AC03, AM04 or
+//     NARR), with the descriptions and levels from the TCH RTP table. The
+//     Source is SourceISO20022.
+//   - TCH RTP proprietary numeric codes (1100 and 9909 to 9964), some of them
+//     for Zelle. The FedNow Service does not send these codes. The Source is
+//     SourceTCHRTP.
+//
+// The table does not have FedNow-specific reason codes, so IsError returns nil
+// for them. Use the FedNow Service documentation to interpret a FedNow reason
+// code.
 func IsError(code string) *ErrorCode {
 	code = strings.ToUpper(code)
 
 	ec, exists := errorCodes[code]
 	if exists {
 		ec.Code = code
+		ec.Source = codeSource(code)
 		return &ec
 	}
 	return nil
 }
 
+// codeSource returns SourceTCHRTP for a numeric code and SourceISO20022 for
+// the other codes. ISO 20022 external status reason codes are not numeric.
+func codeSource(code string) CodeSource {
+	for _, c := range code {
+		if c < '0' || c > '9' {
+			return SourceISO20022
+		}
+	}
+	return SourceTCHRTP
+}
+
+// errorCodes is the status reason code table from moov-io/rtp20022. The
+// numeric codes are TCH RTP proprietary codes. See IsError.
 var errorCodes = map[string]ErrorCode{
 	"1100": {Description: "Failed For Another Reason", Level: ErrFatal},
 	"9909": {Description: "TCH Central Switch Malfunction", Level: ErrFatal},

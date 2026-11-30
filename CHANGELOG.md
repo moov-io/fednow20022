@@ -1,9 +1,24 @@
 ## Unreleased
 
+BREAKING CHANGES
+
+- `fednow.ISODate` and `fednow.ISODateTime`: `MarshalText` now returns `([]byte, error)`, not `(string, error)`, so these types implement `encoding.TextMarshaler`. Code that uses the result as a `string` must convert it with `string(...)`. (#70)
+
+IMPROVEMENTS
+
+- `fednow.ISODate` and `fednow.ISODateTime` have `UnmarshalText`, so they also implement `encoding.TextUnmarshaler`. The XML output does not change. `encoding/json` now writes these types as strings (for example `"2019-03-21"`), not `{}`. (#70)
+- `fednow.ErrorCode` has a `Source` field. The numeric TCH RTP codes (1100 and 9909 to 9964) are `SourceTCHRTP`. The other codes are `SourceISO20022`. These codes are not FedNow codes, and `IsError` returns nil for FedNow-specific codes. No codes were removed or renamed. (#71)
+
+BUILD
+
+- Pin the code generator (`moovio_xsd2go`) and `goimports` in the makefile and in `scripts/generate.sh`, so that `make generate` makes the committed `gen/` code. (#67)
+- Add `make check-generate` and a "Generated code" CI job. The job fails if `make generate` changes `gen/`. (#67)
+- Generation removes the unused, unexported `innerXml` fields from `gen/`, so `go vet ./...` passes. Decoding and encoding do not change. (#68)
+
 DOCUMENTATION
 
-- README: add installation, a quick start, the supported messages, the envelopes, the helpers, validation with the bundled XSD files and the steps to generate the Go code.
-- Add tested examples that build a pacs.008 and parse a pacs.002 and an admi.002.
+- README: add installation, a quick start, the supported messages, the envelopes, the helpers, validation with the bundled XSD files and the steps to generate the Go code. (#69)
+- Add tested examples that build a pacs.008 and parse a pacs.002 and an admi.002. (#69)
 
 For v0.2.0 to v0.4.1, see the [GitHub releases](https://github.com/moov-io/fednow20022/releases).
 

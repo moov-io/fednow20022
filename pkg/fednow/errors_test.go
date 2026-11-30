@@ -49,3 +49,23 @@ func TestErrorLevel(t *testing.T) {
 	require.Equal(t, "Network issue", fmt.Sprintf("%v", level))
 	require.Equal(t, "Network issue", fmt.Errorf("%w", level).Error())
 }
+
+func TestErrorCodes_Source(t *testing.T) {
+	// Proprietary TCH RTP codes, some of them for Zelle. FedNow does not
+	// define them.
+	for _, code := range []string{"1100", "9909", "9910", "9914", "9954", "9964"} {
+		ec := fednow.IsError(code)
+		require.NotNil(t, ec, code)
+		require.Equal(t, fednow.SourceTCHRTP, ec.Source, code)
+	}
+
+	// ISO 20022 external status reason codes.
+	for _, code := range []string{"AC03", "am04", "NARR", "DS0H", "TK01"} {
+		ec := fednow.IsError(code)
+		require.NotNil(t, ec, code)
+		require.Equal(t, fednow.SourceISO20022, ec.Source, code)
+	}
+
+	// The table does not have FedNow-specific codes.
+	require.Nil(t, fednow.IsError("E990"))
+}

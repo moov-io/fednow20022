@@ -1,4 +1,4 @@
-## Unreleased
+## v0.5.0 (Released 2026-12-02)
 
 BREAKING CHANGES
 
@@ -14,6 +14,7 @@ BUILD
 - Pin the code generator (`moovio_xsd2go`) and `goimports` in the makefile and in `scripts/generate.sh`, so that `make generate` makes the committed `gen/` code. (#67)
 - Add `make check-generate` and a "Generated code" CI job. The job fails if `make generate` changes `gen/`. (#67)
 - Generation removes the unused, unexported `innerXml` fields from `gen/`, so `go vet ./...` passes. Decoding and encoding do not change. (#68)
+- Update the Go dependencies to their latest versions
 
 DOCUMENTATION
 

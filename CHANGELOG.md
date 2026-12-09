@@ -8,12 +8,7 @@ BUG FIXES
 
 - Fix `xs:time` values that were lost when decoding and written as empty elements when encoding. The fields are `TimePeriodDetails1.FrTm` and `ToTm` in camt.060, and `SettlementTimeRequest2.CLSTm`, `TillTm`, `FrTm` and `RjctTm` in pacs.008 and pacs.009.
 - `fednow.ISOTime` has `MarshalText`, `UnmarshalText`, `MarshalXML` and `UnmarshalXML`. It writes `hh:mm:ss` with the UTC offset of the value, like `fednow.ISODateTime`. It removes the white space around a value, and it rejects an offset that is out of range (more than 14:00, or more than 59 minutes).
-- `fednow.ISOTime` accepts `24:00:00` (midnight at the end of the day), with or without a UTC offset, and writes it back as `24:00:00`. It accepts hour 24 only when the minutes, the seconds and the fraction are zero. Before, a message with this value did not decode.
-- `fednow.ISOTime` writes a value that had no UTC offset with no UTC offset. Before, it wrote `+00:00`.
-- `fednow.ISOTime` writes the fractional seconds of a value that it read. Before, it did not write them.
-- `fednow.ISOTime` returns an error from `MarshalText` if it writes a UTC offset outside -14:00 to +14:00. XML Schema does not allow such an offset.
-- `fednow.ISOTime` writes a comma before fractional seconds as a dot, for example `10:51:23,5` is written as `10:51:23.5`. XML Schema uses a dot.
-- `fednow.ISOTime` keeps how a value was written in the name of its `time.Location`. A value that is read from text with no UTC offset, with fractional seconds, or with hour 24 has a location that is not `time.UTC`. A comparison with `==`, or `reflect.DeepEqual` against a UTC `time.Time`, can fail for these values. `Zone()` and `String()` show the name.
+- `fednow.ISOTime` accepts `24:00:00` (midnight at the end of the day), with or without a UTC offset. It accepts hour 24 only when the minutes, the seconds and the fraction are zero. Before, a message with this value did not decode. It writes `00:00:00` with the UTC offset of the value. The XML for other `xs:time` values does not change: `hh:mm:ss` with a UTC offset and with no fractional seconds.
 
 BUILD
 

@@ -10,11 +10,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// xsTimeOutputPattern is the lexical form of xs:time in XML Schema, without the
-// "Z" form and without the "+hhmm" form of a UTC offset. ISOTime does not write
-// these two forms. Hour 24 is allowed only as 24:00:00 with a fraction of zero.
+// xsTimeOutputPattern is the xs:time form ISOTime writes: hh:mm:ss with a UTC
+// offset, no fractional seconds, and no hour 24.
 // Group 1: the sign of the UTC offset. Group 2 and group 3: the hours and minutes of the UTC offset.
-var xsTimeOutputPattern = regexp.MustCompile(`^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\.[0-9]+)?|24:00:00(?:\.0+)?)(?:([+-])([0-9]{2}):([0-9]{2}))?$`)
+var xsTimeOutputPattern = regexp.MustCompile(`^(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([+-])([0-9]{2}):([0-9]{2})$`)
 
 // isXSTimeOutput reports whether out is a valid xs:time value in the forms that
 // ISOTime writes.
@@ -23,12 +22,10 @@ func isXSTimeOutput(out string) bool {
 	if m == nil {
 		return false
 	}
-	if m[1] != "" {
-		hours, _ := strconv.Atoi(m[2])
-		minutes, _ := strconv.Atoi(m[3])
-		if minutes > 59 || hours > 14 || (hours == 14 && minutes != 0) {
-			return false
-		}
+	hours, _ := strconv.Atoi(m[2])
+	minutes, _ := strconv.Atoi(m[3])
+	if minutes > 59 || hours > 14 || (hours == 14 && minutes != 0) {
+		return false
 	}
 	return true
 }
@@ -43,12 +40,12 @@ func checkXSTimeOutput(tb testing.TB, out string) {
 }
 
 func TestXSTimeOutputPattern(t *testing.T) {
-	valid := []string{"24:00:00", "24:00:00.000", "24:00:00-05:00", "10:51:23", "10:51:23.50", "10:51:23+14:00", "00:00:00-14:00", "01:51:23.1234567891"}
+	valid := []string{"10:51:23+00:00", "10:51:23-05:00", "10:51:23+14:00", "00:00:00-14:00", "00:00:00+00:00"}
 	for _, v := range valid {
 		require.True(t, isXSTimeOutput(v), v)
 	}
 
-	invalid := []string{"24:00:01", "24:00:00.001", "10:51:23Z", "10:51:23-0400", "10:51:23+15:00", "10:51:23+14:30", "1:51:23", "10:51:23.", "10:51:23,5", " 10:51:23", "25:00:00", "10:60:00", ""}
+	invalid := []string{"24:00:00", "24:00:00-05:00", "10:51:23", "10:51:23.50", "10:51:23Z", "10:51:23-0400", "10:51:23+15:00", "10:51:23+14:30", "1:51:23", "10:51:23.", "10:51:23,5", " 10:51:23", "25:00:00", "10:60:00", ""}
 	for _, v := range invalid {
 		require.False(t, isXSTimeOutput(v), v)
 	}
@@ -77,5 +74,7 @@ func FuzzISOTimeOutput(f *testing.F) {
 		outAgain, err := again.MarshalText()
 		require.NoError(t, err)
 		require.Equal(t, string(out), string(outAgain), "input %q", s)
+		require.NotContains(t, string(out), "24:", "input %q", s)
+		require.NotContains(t, string(out), ".", "input %q", s)
 	})
 }

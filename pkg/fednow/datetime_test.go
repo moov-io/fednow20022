@@ -237,7 +237,7 @@ func TestISOTimeXML(t *testing.T) {
 
 		bs, err := xml.Marshal(read)
 		require.NoError(t, err)
-		require.Contains(t, string(bs), `<CLSTm>10:51:23</CLSTm>`)
+		require.Contains(t, string(bs), `<CLSTm>10:51:23+00:00</CLSTm>`)
 		require.Contains(t, string(bs), `<TillTm>11:00:00-04:00</TillTm>`)
 		require.NotContains(t, string(bs), `<FrTm>`)
 	})
@@ -279,20 +279,22 @@ func TestISOTime_RoundTrip(t *testing.T) {
 		in   string
 		want string
 	}{
-		// Hour 24 is midnight at the end of the day
-		{"24:00:00", "24:00:00"},
-		{"24:00:00Z", "24:00:00+00:00"},
-		{"24:00:00-05:00", "24:00:00-05:00"},
-		{"24:00:00+0530", "24:00:00+05:30"},
-		{"24:00:00.000", "24:00:00.000"},
-		{"24:00:00.0-04:00", "24:00:00.0-04:00"},
-		{"24:00:00.0000000000", "24:00:00.0000000000"},
-		{"24:00:00.0000000000-05:00", "24:00:00.0000000000-05:00"},
-		{" \n24:00:00Z\t", "24:00:00+00:00"},
-		// No UTC offset
-		{"10:51:23", "10:51:23"},
-		{"00:00:00", "00:00:00"},
-		// UTC offset
+		// Hour 24 is midnight at the end of the day. Write 00:00:00 with the offset.
+		{"24:00:00", "00:00:00+00:00"},
+		{"24:00:00Z", "00:00:00+00:00"},
+		{"24:00:00-05:00", "00:00:00-05:00"},
+		{"24:00:00+0530", "00:00:00+05:30"},
+		{"24:00:00.000", "00:00:00+00:00"},
+		{"24:00:00.0-04:00", "00:00:00-04:00"},
+		{"24:00:00.0000000000", "00:00:00+00:00"},
+		{"24:00:00.0000000000-05:00", "00:00:00-05:00"},
+		{" \n24:00:00Z\t", "00:00:00+00:00"},
+		{"24:00:00,0", "00:00:00+00:00"},
+		{"24:00:00,000", "00:00:00+00:00"},
+		{"24:00:00,0-05:00", "00:00:00-05:00"},
+		// Existing XML: no offset is written as +00:00, fractions are not written.
+		{"10:51:23", "10:51:23+00:00"},
+		{"00:00:00", "00:00:00+00:00"},
 		{"10:51:23Z", "10:51:23+00:00"},
 		{"10:51:23+00:00", "10:51:23+00:00"},
 		{"10:51:23-04:00", "10:51:23-04:00"},
@@ -300,23 +302,17 @@ func TestISOTime_RoundTrip(t *testing.T) {
 		{"10:51:23+05:45", "10:51:23+05:45"},
 		{"10:51:23+14:00", "10:51:23+14:00"},
 		{"10:51:23-14:00", "10:51:23-14:00"},
-		// Fractional seconds
-		{"10:51:23.5", "10:51:23.5"},
-		{"10:51:23.50", "10:51:23.50"},
-		{"10:51:23.000", "10:51:23.000"},
-		{"10:51:23.123456789Z", "10:51:23.123456789+00:00"},
-		{"10:51:23.1234567891-04:00", "10:51:23.1234567891-04:00"},
-		{"10:51:23.25-0400", "10:51:23.25-04:00"},
-		// A one-digit hour, which Go accepts
-		{"1:51:23", "01:51:23"},
-		{"1:51:23.5", "01:51:23.5"},
+		{"10:51:23.5", "10:51:23+00:00"},
+		{"10:51:23.50", "10:51:23+00:00"},
+		{"10:51:23.000", "10:51:23+00:00"},
+		{"10:51:23.123456789Z", "10:51:23+00:00"},
+		{"10:51:23.1234567891-04:00", "10:51:23-04:00"},
+		{"10:51:23.25-0400", "10:51:23-04:00"},
+		{"1:51:23", "01:51:23+00:00"},
+		{"1:51:23.5", "01:51:23+00:00"},
 		{"1:51:23Z", "01:51:23+00:00"},
-		// A comma before the fractional seconds, which Go accepts
-		{"10:51:23,5", "10:51:23.5"},
-		{"10:51:23,50-04:00", "10:51:23.50-04:00"},
-		{"24:00:00,0", "24:00:00.0"},
-		{"24:00:00,000", "24:00:00.000"},
-		{"24:00:00,0-05:00", "24:00:00.0-05:00"},
+		{"10:51:23,5", "10:51:23+00:00"},
+		{"10:51:23,50-04:00", "10:51:23-04:00"},
 	}
 	for _, tc := range tests {
 		t.Run(fmt.Sprintf("%q", tc.in), func(t *testing.T) {
@@ -338,7 +334,7 @@ func TestISOTime_RoundTrip(t *testing.T) {
 			outAgain, err := again.MarshalText()
 			require.NoError(t, err)
 			require.Equal(t, tc.want, string(outAgain))
-			require.True(t, time.Time(read).Equal(time.Time(again)))
+			require.True(t, time.Time(read).Truncate(time.Second).Equal(time.Time(again).Truncate(time.Second)))
 		})
 	}
 }
@@ -366,7 +362,7 @@ func TestISOTime_GeneratedFieldsRoundTrip(t *testing.T) {
 
 		bs, err := xml.Marshal(read)
 		require.NoError(t, err)
-		require.Equal(t, `<TimePeriodDetails1><FrTm>06:00:00-06:00</FrTm><ToTm>24:00:00+00:00</ToTm></TimePeriodDetails1>`, string(bs))
+		require.Equal(t, `<TimePeriodDetails1><FrTm>06:00:00-06:00</FrTm><ToTm>00:00:00+00:00</ToTm></TimePeriodDetails1>`, string(bs))
 	})
 
 	t.Run("pacs.008 SettlementTimeRequest2", func(t *testing.T) {
@@ -377,7 +373,7 @@ func TestISOTime_GeneratedFieldsRoundTrip(t *testing.T) {
 
 		bs, err := xml.Marshal(read)
 		require.NoError(t, err)
-		require.Equal(t, `<SettlementTimeRequest2><CLSTm>10:51:23</CLSTm><TillTm>24:00:00</TillTm><FrTm>08:00:00.250-05:00</FrTm><RjctTm>09:30:15+00:00</RjctTm></SettlementTimeRequest2>`, string(bs))
+		require.Equal(t, `<SettlementTimeRequest2><CLSTm>10:51:23+00:00</CLSTm><TillTm>00:00:00+00:00</TillTm><FrTm>08:00:00-05:00</FrTm><RjctTm>09:30:15+00:00</RjctTm></SettlementTimeRequest2>`, string(bs))
 	})
 
 	t.Run("pacs.009 SettlementTimeRequest2", func(t *testing.T) {
@@ -388,100 +384,28 @@ func TestISOTime_GeneratedFieldsRoundTrip(t *testing.T) {
 
 		bs, err := xml.Marshal(read)
 		require.NoError(t, err)
-		require.Equal(t, in, string(bs))
+		require.Equal(t, `<SettlementTimeRequest2><CLSTm>00:00:00-05:00</CLSTm><FrTm>08:00:00+00:00</FrTm></SettlementTimeRequest2>`, string(bs))
 	})
 }
 
-// TestISOTime_ChangedValue checks a value that is changed after it was read.
-// The output then uses the time of day of the changed value. A missing UTC
-// offset stays missing.
-func TestISOTime_ChangedValue(t *testing.T) {
-	tests := []struct {
-		in   string
-		mod  func(time.Time) time.Time
-		want string
-	}{
-		{"10:51:23.50", func(t time.Time) time.Time { return t.Add(250 * time.Millisecond) }, "10:51:23"},
-		{"10:51:23.50", func(t time.Time) time.Time { return t.Truncate(time.Second) }, "10:51:23"},
-		{"24:00:00", func(t time.Time) time.Time { return t.Add(time.Hour) }, "01:00:00"},
-		{"24:00:00-05:00", func(t time.Time) time.Time { return t.Add(time.Hour) }, "01:00:00-05:00"},
-		{"10:51:23.5-04:00", func(t time.Time) time.Time { return t.UTC() }, "14:51:23+00:00"},
-	}
-	for _, tc := range tests {
-		t.Run(fmt.Sprintf("%q", tc.in), func(t *testing.T) {
-			var read fednow.ISOTime
-			require.NoError(t, read.UnmarshalText([]byte(tc.in)))
-
-			out, err := fednow.ISOTime(tc.mod(time.Time(read))).MarshalText()
-			require.NoError(t, err)
-			require.Equal(t, tc.want, string(out))
-		})
-	}
-}
-
-func TestISOTime_OtherZoneName(t *testing.T) {
-	for _, name := range []string{"isoTime|x", "isoTime|2|0|", "isoTime|0|0|.5|x", "isoTime|a|b|", "isoTime|0|0|5", "isoTime|0|0|.", "isoTime|0|0|.+5"} {
-		for _, nsec := range []int{0, 500000000, 50000000} {
-			v := fednow.ISOTime(time.Date(0, 1, 1, 10, 51, 23, nsec, time.FixedZone(name, 0)))
-			out, err := v.MarshalText()
-			require.NoError(t, err)
-			require.Equal(t, "10:51:23+00:00", string(out), name)
-		}
-	}
-}
-
-func TestISOTime_OutputOffsetOutOfRange(t *testing.T) {
-	for _, offset := range []int{15 * 3600, -15 * 3600, 14*3600 + 60, -14*3600 - 1} {
-		v := fednow.ISOTime(time.Date(2026, time.December, 9, 10, 51, 23, 0, time.FixedZone("", offset)))
-		_, err := v.MarshalText()
-		require.ErrorContains(t, err, "ISOTime offset", offset)
-
-		_, err = xml.Marshal(v)
-		require.Error(t, err, offset)
-	}
-
-	// The limits are valid
-	for _, offset := range []int{14 * 3600, -14 * 3600} {
-		v := fednow.ISOTime(time.Date(2026, time.December, 9, 10, 51, 23, 0, time.FixedZone("", offset)))
-		_, err := v.MarshalText()
-		require.NoError(t, err, offset)
-	}
-
-	// A value with no UTC offset does not write the offset
-	var read fednow.ISOTime
-	require.NoError(t, read.UnmarshalText([]byte("10:51:23")))
-	v := fednow.ISOTime(time.Time(read).In(time.FixedZone(time.Time(read).Location().String(), 15*3600)))
-	out, err := v.MarshalText()
-	require.NoError(t, err)
-	require.Equal(t, "01:51:23", string(out))
-}
-
-func TestISOTime_EndOfDayWithNanoseconds(t *testing.T) {
-	var read fednow.ISOTime
-	require.NoError(t, read.UnmarshalText([]byte("24:00:00")))
-
-	out, err := fednow.ISOTime(time.Time(read).Add(500 * time.Millisecond)).MarshalText()
-	require.NoError(t, err)
-	require.Equal(t, "00:00:00", string(out))
-}
-
-// TestISOTime_ZoneNameEndOfDayFraction checks a location name that is not made by
-// ISOTime and that keeps hour 24 with a fraction that is not zero.
-// XML Schema does not allow hour 24 with such a fraction, so the output uses 00.
-func TestISOTime_ZoneNameEndOfDayFraction(t *testing.T) {
+// TestISOTime_ExistingXMLUnchanged is the wire form FedNow already accepts.
+// Constructed values and values that #75 could already decode stay hh:mm:ss±hh:mm.
+func TestISOTime_ExistingXMLUnchanged(t *testing.T) {
 	tests := []struct {
 		name string
+		v    fednow.ISOTime
 		want string
 	}{
-		{"isoTime|1|1|.0000000001", "00:00:00.0000000001"},
-		{"isoTime|1|0|.0000000001", "00:00:00.0000000001+00:00"},
-		{"isoTime|1|1|.0000000000", "24:00:00.0000000000"},
+		{"constructed UTC", fednow.ISOTime(time.Date(2026, time.December, 9, 10, 51, 23, 123, time.UTC)), "10:51:23+00:00"},
+		{"constructed -05:00", fednow.ISOTime(time.Date(2026, time.December, 9, 10, 51, 23, 0, time.FixedZone("EST", -5*3600))), "10:51:23-05:00"},
+		{"constructed +05:45 with nanos", fednow.ISOTime(time.Date(2026, time.December, 9, 10, 51, 23, 500, time.FixedZone("NPT", 5*3600+45*60))), "10:51:23+05:45"},
 	}
 	for _, tc := range tests {
-		v := fednow.ISOTime(time.Date(0, 1, 1, 0, 0, 0, 0, time.FixedZone(tc.name, 0)))
-		out, err := v.MarshalText()
-		require.NoError(t, err)
-		require.Equal(t, tc.want, string(out), tc.name)
-		checkXSTimeOutput(t, string(out))
+		t.Run(tc.name, func(t *testing.T) {
+			out, err := tc.v.MarshalText()
+			require.NoError(t, err)
+			require.Equal(t, tc.want, string(out))
+			checkXSTimeOutput(t, string(out))
+		})
 	}
 }

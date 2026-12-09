@@ -273,3 +273,139 @@ func TestISOTimeXML(t *testing.T) {
 		require.Contains(t, string(bs), `<ToTm>18:30:00-06:00</ToTm>`)
 	})
 }
+
+func TestISOTime_RoundTrip(t *testing.T) {
+	tests := []struct {
+		in   string
+		want string
+	}{
+		// Hour 24 is midnight at the end of the day. Write 00:00:00 with the offset.
+		{"24:00:00", "00:00:00+00:00"},
+		{"24:00:00Z", "00:00:00+00:00"},
+		{"24:00:00-05:00", "00:00:00-05:00"},
+		{"24:00:00+0530", "00:00:00+05:30"},
+		{"24:00:00.000", "00:00:00+00:00"},
+		{"24:00:00.0-04:00", "00:00:00-04:00"},
+		{"24:00:00.0000000000", "00:00:00+00:00"},
+		{"24:00:00.0000000000-05:00", "00:00:00-05:00"},
+		{" \n24:00:00Z\t", "00:00:00+00:00"},
+		{"24:00:00,0", "00:00:00+00:00"},
+		{"24:00:00,000", "00:00:00+00:00"},
+		{"24:00:00,0-05:00", "00:00:00-05:00"},
+		// Existing XML: no offset is written as +00:00, fractions are not written.
+		{"10:51:23", "10:51:23+00:00"},
+		{"00:00:00", "00:00:00+00:00"},
+		{"10:51:23Z", "10:51:23+00:00"},
+		{"10:51:23+00:00", "10:51:23+00:00"},
+		{"10:51:23-04:00", "10:51:23-04:00"},
+		{"10:51:23-0400", "10:51:23-04:00"},
+		{"10:51:23+05:45", "10:51:23+05:45"},
+		{"10:51:23+14:00", "10:51:23+14:00"},
+		{"10:51:23-14:00", "10:51:23-14:00"},
+		{"10:51:23.5", "10:51:23+00:00"},
+		{"10:51:23.50", "10:51:23+00:00"},
+		{"10:51:23.000", "10:51:23+00:00"},
+		{"10:51:23.123456789Z", "10:51:23+00:00"},
+		{"10:51:23.1234567891-04:00", "10:51:23-04:00"},
+		{"10:51:23.25-0400", "10:51:23-04:00"},
+		{"1:51:23", "01:51:23+00:00"},
+		{"1:51:23.5", "01:51:23+00:00"},
+		{"1:51:23Z", "01:51:23+00:00"},
+		{"10:51:23,5", "10:51:23+00:00"},
+		{"10:51:23,50-04:00", "10:51:23-04:00"},
+	}
+	for _, tc := range tests {
+		t.Run(fmt.Sprintf("%q", tc.in), func(t *testing.T) {
+			var read fednow.ISOTime
+			require.NoError(t, read.UnmarshalText([]byte(tc.in)))
+
+			out, err := read.MarshalText()
+			require.NoError(t, err)
+			require.Equal(t, tc.want, string(out))
+			checkXSTimeOutput(t, string(out))
+
+			bs, err := xml.Marshal(read)
+			require.NoError(t, err)
+			require.Equal(t, "<ISOTime>"+tc.want+"</ISOTime>", string(bs))
+
+			// Reading the output again gives the same output
+			var again fednow.ISOTime
+			require.NoError(t, xml.Unmarshal(bs, &again))
+			outAgain, err := again.MarshalText()
+			require.NoError(t, err)
+			require.Equal(t, tc.want, string(outAgain))
+			require.True(t, time.Time(read).Truncate(time.Second).Equal(time.Time(again).Truncate(time.Second)))
+		})
+	}
+}
+
+func TestISOTime_EndOfDayValue(t *testing.T) {
+	var read fednow.ISOTime
+	require.NoError(t, read.UnmarshalText([]byte("24:00:00-05:00")))
+
+	// The time.Time value is 00:00:00 with the offset of the input
+	require.Equal(t, "00:00:00-05:00", time.Time(read).Format("15:04:05-07:00"))
+
+	for _, bad := range []string{"24:00:01", "24:01:00", "24:00:00.001", "24:00:00.0001Z", "24:30:00-05:00", "24:00:00+15:00", "24:00:00+00:60", "24:00", "25:00:00", "24:00:00.", "10:51:23.", "24:00:00,5", "24:00:00,0001", "10:51:23,"} {
+		var r fednow.ISOTime
+		require.Error(t, r.UnmarshalText([]byte(bad)), bad)
+	}
+}
+
+func TestISOTime_GeneratedFieldsRoundTrip(t *testing.T) {
+	t.Run("camt.060 TimePeriodDetails1", func(t *testing.T) {
+		in := `<TimePeriodDetails1><FrTm>06:00:00-06:00</FrTm><ToTm>24:00:00Z</ToTm></TimePeriodDetails1>`
+
+		var read camt_060_001_05.TimePeriodDetails1
+		require.NoError(t, xml.Unmarshal([]byte(in), &read))
+		require.NotNil(t, read.ToTm)
+
+		bs, err := xml.Marshal(read)
+		require.NoError(t, err)
+		require.Equal(t, `<TimePeriodDetails1><FrTm>06:00:00-06:00</FrTm><ToTm>00:00:00+00:00</ToTm></TimePeriodDetails1>`, string(bs))
+	})
+
+	t.Run("pacs.008 SettlementTimeRequest2", func(t *testing.T) {
+		in := `<SettlementTimeRequest2><CLSTm>10:51:23</CLSTm><TillTm>24:00:00</TillTm><FrTm>08:00:00.250-05:00</FrTm><RjctTm>09:30:15Z</RjctTm></SettlementTimeRequest2>`
+
+		var read pacs_008_001_08.SettlementTimeRequest2
+		require.NoError(t, xml.Unmarshal([]byte(in), &read))
+
+		bs, err := xml.Marshal(read)
+		require.NoError(t, err)
+		require.Equal(t, `<SettlementTimeRequest2><CLSTm>10:51:23+00:00</CLSTm><TillTm>00:00:00+00:00</TillTm><FrTm>08:00:00-05:00</FrTm><RjctTm>09:30:15+00:00</RjctTm></SettlementTimeRequest2>`, string(bs))
+	})
+
+	t.Run("pacs.009 SettlementTimeRequest2", func(t *testing.T) {
+		in := `<SettlementTimeRequest2><CLSTm>24:00:00-05:00</CLSTm><FrTm>08:00:00</FrTm></SettlementTimeRequest2>`
+
+		var read pacs_009_001_08.SettlementTimeRequest2
+		require.NoError(t, xml.Unmarshal([]byte(in), &read))
+
+		bs, err := xml.Marshal(read)
+		require.NoError(t, err)
+		require.Equal(t, `<SettlementTimeRequest2><CLSTm>00:00:00-05:00</CLSTm><FrTm>08:00:00+00:00</FrTm></SettlementTimeRequest2>`, string(bs))
+	})
+}
+
+// TestISOTime_ExistingXMLUnchanged is the wire form FedNow already accepts.
+// Constructed values and values that #75 could already decode stay hh:mm:ss±hh:mm.
+func TestISOTime_ExistingXMLUnchanged(t *testing.T) {
+	tests := []struct {
+		name string
+		v    fednow.ISOTime
+		want string
+	}{
+		{"constructed UTC", fednow.ISOTime(time.Date(2026, time.December, 9, 10, 51, 23, 123, time.UTC)), "10:51:23+00:00"},
+		{"constructed -05:00", fednow.ISOTime(time.Date(2026, time.December, 9, 10, 51, 23, 0, time.FixedZone("EST", -5*3600))), "10:51:23-05:00"},
+		{"constructed +05:45 with nanos", fednow.ISOTime(time.Date(2026, time.December, 9, 10, 51, 23, 500, time.FixedZone("NPT", 5*3600+45*60))), "10:51:23+05:45"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			out, err := tc.v.MarshalText()
+			require.NoError(t, err)
+			require.Equal(t, tc.want, string(out))
+			checkXSTimeOutput(t, string(out))
+		})
+	}
+}

@@ -115,6 +115,8 @@ func (i *ISODateTime) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error
 
 var (
 	// defaultTimeFormat writes the UTC offset of the value, like ISODateTime does.
+	// FedNow messages use this form. Do not write hour 24, a missing offset, or
+	// fractional seconds: those forms can be rejected.
 	defaultTimeFormat = "15:04:05-07:00"
 
 	// A fractional second is accepted when the layout has none.
@@ -126,8 +128,22 @@ var (
 	}
 )
 
+// isoTimeEndOfDay matches 24:00:00 with an optional fraction of zeros and an
+// optional UTC offset. XML Schema allows this form as midnight at the end of the day.
+var isoTimeEndOfDay = regexp.MustCompile(`^24:00:00(?:[.,]0+)?(?:Z|[+-][0-9]{2}:?[0-9]{2})?$`)
+
 // ISOTime is a custom type wrapping time.Time for xs:time values, for example 10:51:23-04:00.
 // Only the time of day is used. The date part is the zero date.
+//
+// MarshalText writes hh:mm:ss with the UTC offset of the value, for example
+// 10:51:23-04:00. It truncates fractional seconds. A value with no offset is
+// written with +00:00. This is the same XML that ISOTime wrote before hour 24
+// was accepted.
+//
+// UnmarshalText accepts 24:00:00 (midnight at the end of the day), with or
+// without a UTC offset. Hour 24 is accepted only when the minutes, the seconds
+// and the fraction are zero. The time.Time value is 00:00:00, and MarshalText
+// writes 00:00:00 with the UTC offset.
 type ISOTime time.Time
 
 // MarshalText implements encoding.TextMarshaler. It writes the time as
@@ -186,8 +202,18 @@ func parseISOTime(content string) (time.Time, error) {
 		}
 	}
 
+	parseContent := content
+	if strings.HasPrefix(content, "24:") {
+		// XML Schema allows hour 24 only as 24:00:00, with a fraction of zero.
+		// Read it as 00:00:00. MarshalText writes 00:00:00 with the UTC offset.
+		if !isoTimeEndOfDay.MatchString(content) {
+			return time.Time{}, fmt.Errorf("ISOTime has no time format found for %q", content)
+		}
+		parseContent = "00" + content[2:]
+	}
+
 	for idx := range acceptedTimeFormats {
-		tt, err := time.Parse(acceptedTimeFormats[idx], content)
+		tt, err := time.Parse(acceptedTimeFormats[idx], parseContent)
 		if err == nil {
 			return tt, nil
 		}

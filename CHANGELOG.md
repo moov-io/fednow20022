@@ -12,6 +12,7 @@ BUG FIXES
 - `fednow.ISOTime` writes a value that had no UTC offset with no UTC offset. Before, it wrote `+00:00`.
 - `fednow.ISOTime` writes the fractional seconds of a value that it read. Before, it did not write them.
 - `fednow.ISOTime` returns an error from `MarshalText` if it writes a UTC offset outside -14:00 to +14:00. XML Schema does not allow such an offset.
+- `fednow.ISOTime` writes a comma before fractional seconds as a dot, for example `10:51:23,5` is written as `10:51:23.5`. XML Schema uses a dot.
 
 BUILD
 

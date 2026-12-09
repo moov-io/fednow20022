@@ -4,7 +4,6 @@ package camt_060_001_05
 
 import (
 	"encoding/xml"
-	"time"
 
 	"github.com/moov-io/fednow20022/pkg/fednow"
 )
@@ -483,9 +482,9 @@ type SupplementaryDataEnvelope1 struct {
 type TimePeriodDetails1 struct {
 	XMLName xml.Name
 
-	FrTm ISOTime `xml:"FrTm"`
+	FrTm fednow.ISOTime `xml:"FrTm"`
 
-	ToTm *ISOTime `xml:"ToTm"`
+	ToTm *fednow.ISOTime `xml:"ToTm"`
 }
 
 type TransactionType2 struct {
@@ -561,8 +560,6 @@ const FloorLimitType1CodeDebt FloorLimitType1Code = "DEBT"
 const FloorLimitType1CodeBoth FloorLimitType1Code = "BOTH"
 
 type IBAN2007Identifier string
-
-type ISOTime time.Time
 
 type LEIIdentifier string
 

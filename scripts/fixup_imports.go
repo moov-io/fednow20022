@@ -18,8 +18,7 @@ func main() {
 		old string
 		new string
 	}{
-		// imports
-		{`"time"`, `"github.com/moov-io/fednow20022/pkg/fednow"`},
+		// The generator does not write an import of "time", and goimports adds the fednow import for the new types.
 		// Date
 		{`type ISODate time.Time`, ``},
 		{` ISODate `, ` fednow.ISODate `},
@@ -28,10 +27,17 @@ func main() {
 		{`type ISODateTime time.Time`, ``},
 		{` ISODateTime `, ` fednow.ISODateTime `},
 		{` *ISODateTime `, ` *fednow.ISODateTime `},
+		// Time
+		{`type ISOTime time.Time`, ``},
+		{` ISOTime `, ` fednow.ISOTime `},
+		{` *ISOTime `, ` *fednow.ISOTime `},
 
 		// admi.002
 		{"Admi00200101 Admi00200101 `xml:\",any\"`", "Admi00200101 Admi00200101 `xml:\"admi.002.001.01\"`"},
 	}
+
+	// Count how many files each replacement changed
+	found := make([]int, len(replacements))
 
 	// Walk through the directory
 	err := filepath.WalkDir("gen", func(path string, d fs.DirEntry, err error) error {
@@ -40,8 +46,8 @@ func main() {
 		}
 		// Only process regular files with .go extension
 		if !d.IsDir() && strings.HasSuffix(strings.ToLower(path), ".go") {
-			if err := replaceInFile(path, replacements); err != nil {
-				fmt.Printf("Error processing %s: %v\n", path, err)
+			if err := replaceInFile(path, replacements, found); err != nil {
+				return fmt.Errorf("processing %s: %w", path, err)
 			}
 		}
 		return nil
@@ -49,6 +55,18 @@ func main() {
 
 	if err != nil {
 		fmt.Printf("Error walking directory: %v\n", err)
+		os.Exit(1)
+	}
+
+	// A replacement that matches no file means the generated code changed. Fail, so the change is not missed.
+	missing := false
+	for idx, r := range replacements {
+		if found[idx] == 0 {
+			fmt.Printf("Error: the old text %q was not found in any file under gen\n", r.old)
+			missing = true
+		}
+	}
+	if missing {
 		os.Exit(1)
 	}
 
@@ -183,7 +201,8 @@ func (d Document) MarshalXML(e *xml.Encoder, start xml.StartElement) error {
 	fmt.Println("Text replacement completed.")
 }
 
-func replaceInFile(path string, replacements []struct{ old, new string }) error {
+// replaceInFile applies the replacements to one file. found[i] is increased for each replacement i that matched.
+func replaceInFile(path string, replacements []struct{ old, new string }, found []int) error {
 	// Read the file
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -193,10 +212,11 @@ func replaceInFile(path string, replacements []struct{ old, new string }) error 
 	// Perform replacements
 	modified := data
 	changed := false
-	for _, r := range replacements {
+	for idx, r := range replacements {
 		if bytes.Contains(modified, []byte(r.old)) {
 			modified = bytes.ReplaceAll(modified, []byte(r.old), []byte(r.new))
 			changed = true
+			found[idx]++
 		}
 	}
 

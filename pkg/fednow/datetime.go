@@ -109,3 +109,69 @@ func (i *ISODateTime) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error
 
 	return fmt.Errorf("%s (namespace=%s) has no date time format found for %q", start.Name.Local, start.Name.Space, content)
 }
+
+var (
+	// defaultTimeFormat writes the UTC offset of the value, like ISODateTime does.
+	defaultTimeFormat = "15:04:05-07:00"
+
+	// A fractional second is accepted when the layout has none.
+	// A "Z" suffix means UTC. A value with no offset is read as UTC.
+	acceptedTimeFormats = []string{
+		"15:04:05Z07:00",
+		"15:04:05Z0700",
+		"15:04:05",
+	}
+)
+
+// ISOTime is a custom type wrapping time.Time for xs:time values, for example 10:51:23-04:00.
+// Only the time of day is used. The date part is the zero date.
+type ISOTime time.Time
+
+// MarshalText implements encoding.TextMarshaler. It writes the time as
+// hh:mm:ss with the UTC offset, for example 10:51:23-04:00.
+func (i ISOTime) MarshalText() ([]byte, error) {
+	return []byte(time.Time(i).Truncate(time.Second).Format(defaultTimeFormat)), nil
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler. It accepts the same
+// formats as UnmarshalXML.
+func (i *ISOTime) UnmarshalText(text []byte) error {
+	tt, err := parseISOTime(string(text))
+	if err != nil {
+		return err
+	}
+	*i = ISOTime(tt)
+	return nil
+}
+
+func (i ISOTime) MarshalXML(e *xml.Encoder, start xml.StartElement) error {
+	content, err := i.MarshalText()
+	if err != nil {
+		return err
+	}
+	return e.EncodeElement(content, start)
+}
+
+func (i *ISOTime) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
+	var content string
+	if err := d.DecodeElement(&content, &start); err != nil {
+		return err
+	}
+
+	tt, err := parseISOTime(content)
+	if err != nil {
+		return fmt.Errorf("%s (namespace=%s): %w", start.Name.Local, start.Name.Space, err)
+	}
+	*i = ISOTime(tt)
+	return nil
+}
+
+func parseISOTime(content string) (time.Time, error) {
+	for idx := range acceptedTimeFormats {
+		tt, err := time.Parse(acceptedTimeFormats[idx], content)
+		if err == nil {
+			return tt, nil
+		}
+	}
+	return time.Time{}, fmt.Errorf("ISOTime has no time format found for %q", content)
+}

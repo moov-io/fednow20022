@@ -8,8 +8,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/moov-io/fednow20022/gen/camt_060_001_05"
 	"github.com/moov-io/fednow20022/gen/fednow_incoming_external"
 	"github.com/moov-io/fednow20022/gen/head_001_001_02"
+	"github.com/moov-io/fednow20022/gen/pacs_008_001_08"
+	"github.com/moov-io/fednow20022/gen/pacs_009_001_08"
 	"github.com/moov-io/fednow20022/pkg/fednow"
 
 	"github.com/stretchr/testify/require"
@@ -103,6 +106,8 @@ var (
 	_ encoding.TextUnmarshaler = (*fednow.ISODate)(nil)
 	_ encoding.TextMarshaler   = fednow.ISODateTime{}
 	_ encoding.TextUnmarshaler = (*fednow.ISODateTime)(nil)
+	_ encoding.TextMarshaler   = fednow.ISOTime{}
+	_ encoding.TextUnmarshaler = (*fednow.ISOTime)(nil)
 )
 
 func TestISODate_Text(t *testing.T) {
@@ -135,4 +140,126 @@ func TestISODateTime_Text(t *testing.T) {
 	require.True(t, when.Equal(time.Time(read)))
 
 	require.Error(t, read.UnmarshalText([]byte("not a date")))
+}
+
+func TestISOTimeFormat(t *testing.T) {
+	when := time.Date(2019, time.January, 15, 10, 51, 23, 0, time.FixedZone("EST", -5*3600))
+
+	out, err := fednow.ISOTime(when).MarshalText()
+	require.NoError(t, err)
+	require.Equal(t, "10:51:23-05:00", string(out))
+
+	bs, err := xml.Marshal(fednow.ISOTime(when))
+	require.NoError(t, err)
+	require.Equal(t, "<ISOTime>10:51:23-05:00</ISOTime>", string(bs))
+
+	var read fednow.ISOTime
+	require.NoError(t, xml.Unmarshal(bs, &read))
+	require.Equal(t, "10:51:23-05:00", time.Time(read).Format("15:04:05-07:00"))
+}
+
+func TestISOTime_Text(t *testing.T) {
+	tests := []struct {
+		in   string
+		hour int
+		min  int
+		sec  int
+		nsec int
+		zone int // offset in seconds
+	}{
+		{"10:51:23", 10, 51, 23, 0, 0},
+		{"10:51:23Z", 10, 51, 23, 0, 0},
+		{"10:51:23-04:00", 10, 51, 23, 0, -4 * 3600},
+		{"10:51:23+05:30", 10, 51, 23, 0, 5*3600 + 30*60},
+		{"10:51:23-0400", 10, 51, 23, 0, -4 * 3600},
+		{"10:51:23.123", 10, 51, 23, 123000000, 0},
+		{"10:51:23.123Z", 10, 51, 23, 123000000, 0},
+	}
+	for _, tc := range tests {
+		t.Run(tc.in, func(t *testing.T) {
+			var read fednow.ISOTime
+			require.NoError(t, read.UnmarshalText([]byte(tc.in)))
+
+			got := time.Time(read)
+			require.Equal(t, tc.hour, got.Hour())
+			require.Equal(t, tc.min, got.Minute())
+			require.Equal(t, tc.sec, got.Second())
+			require.Equal(t, tc.nsec, got.Nanosecond())
+			_, offset := got.Zone()
+			require.Equal(t, tc.zone, offset)
+
+			// Writing the value and reading it again keeps the time of day and the offset
+			bs, err := json.Marshal(read)
+			require.NoError(t, err)
+
+			var again fednow.ISOTime
+			require.NoError(t, json.Unmarshal(bs, &again))
+			require.Equal(t, got.Hour(), time.Time(again).Hour())
+			require.Equal(t, got.Minute(), time.Time(again).Minute())
+			require.Equal(t, got.Second(), time.Time(again).Second())
+			_, offsetAgain := time.Time(again).Zone()
+			require.Equal(t, tc.zone, offsetAgain)
+		})
+	}
+
+	var read fednow.ISOTime
+	require.Error(t, read.UnmarshalText([]byte("")))
+	require.Error(t, read.UnmarshalText([]byte("25:00:00")))
+	require.Error(t, read.UnmarshalText([]byte("not a time")))
+
+	err := xml.Unmarshal([]byte("<CLSTm>bad</CLSTm>"), &read)
+	require.ErrorContains(t, err, `CLSTm (namespace=): ISOTime has no time format found for "bad"`)
+}
+
+func TestISOTimeXML(t *testing.T) {
+	t.Run("pacs.008 SettlementTimeRequest2", func(t *testing.T) {
+		in := `<SettlementTimeRequest2><CLSTm>10:51:23</CLSTm><TillTm>11:00:00-04:00</TillTm></SettlementTimeRequest2>`
+
+		var read pacs_008_001_08.SettlementTimeRequest2
+		require.NoError(t, xml.Unmarshal([]byte(in), &read))
+
+		require.NotNil(t, read.CLSTm)
+		require.Equal(t, "10:51:23", time.Time(*read.CLSTm).Format("15:04:05"))
+		require.NotNil(t, read.TillTm)
+		require.Equal(t, "11:00:00-04:00", time.Time(*read.TillTm).Format("15:04:05-07:00"))
+		require.Nil(t, read.FrTm)
+		require.Nil(t, read.RjctTm)
+
+		bs, err := xml.Marshal(read)
+		require.NoError(t, err)
+		require.Contains(t, string(bs), `<CLSTm>10:51:23+00:00</CLSTm>`)
+		require.Contains(t, string(bs), `<TillTm>11:00:00-04:00</TillTm>`)
+		require.NotContains(t, string(bs), `<FrTm>`)
+	})
+
+	t.Run("pacs.009 SettlementTimeRequest2", func(t *testing.T) {
+		in := `<SettlementTimeRequest2><FrTm>08:00:00-05:00</FrTm><RjctTm>09:30:15Z</RjctTm></SettlementTimeRequest2>`
+
+		var read pacs_009_001_08.SettlementTimeRequest2
+		require.NoError(t, xml.Unmarshal([]byte(in), &read))
+		require.NotNil(t, read.FrTm)
+		require.Equal(t, "08:00:00-05:00", time.Time(*read.FrTm).Format("15:04:05-07:00"))
+		require.NotNil(t, read.RjctTm)
+		require.Equal(t, "09:30:15", time.Time(*read.RjctTm).Format("15:04:05"))
+
+		bs, err := xml.Marshal(read)
+		require.NoError(t, err)
+		require.Contains(t, string(bs), `<FrTm>08:00:00-05:00</FrTm>`)
+		require.Contains(t, string(bs), `<RjctTm>09:30:15+00:00</RjctTm>`)
+	})
+
+	t.Run("camt.060 TimePeriodDetails1", func(t *testing.T) {
+		in := `<TimePeriodDetails1><FrTm>06:00:00-06:00</FrTm><ToTm>18:30:00-06:00</ToTm></TimePeriodDetails1>`
+
+		var read camt_060_001_05.TimePeriodDetails1
+		require.NoError(t, xml.Unmarshal([]byte(in), &read))
+		require.Equal(t, "06:00:00-06:00", time.Time(read.FrTm).Format("15:04:05-07:00"))
+		require.NotNil(t, read.ToTm)
+		require.Equal(t, "18:30:00-06:00", time.Time(*read.ToTm).Format("15:04:05-07:00"))
+
+		bs, err := xml.Marshal(read)
+		require.NoError(t, err)
+		require.Contains(t, string(bs), `<FrTm>06:00:00-06:00</FrTm>`)
+		require.Contains(t, string(bs), `<ToTm>18:30:00-06:00</ToTm>`)
+	})
 }

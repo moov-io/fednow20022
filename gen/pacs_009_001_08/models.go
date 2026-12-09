@@ -4,7 +4,6 @@ package pacs_009_001_08
 
 import (
 	"encoding/xml"
-	"time"
 
 	"github.com/moov-io/fednow20022/pkg/fednow"
 )
@@ -851,13 +850,13 @@ type SettlementInstruction7 struct {
 type SettlementTimeRequest2 struct {
 	XMLName xml.Name
 
-	CLSTm *ISOTime `xml:"CLSTm"`
+	CLSTm *fednow.ISOTime `xml:"CLSTm"`
 
-	TillTm *ISOTime `xml:"TillTm"`
+	TillTm *fednow.ISOTime `xml:"TillTm"`
 
-	FrTm *ISOTime `xml:"FrTm"`
+	FrTm *fednow.ISOTime `xml:"FrTm"`
 
-	RjctTm *ISOTime `xml:"RjctTm"`
+	RjctTm *fednow.ISOTime `xml:"RjctTm"`
 }
 
 type StructuredRemittanceInformation16 struct {
@@ -1173,8 +1172,6 @@ type ExternalServiceLevel1Code string
 type ExternalTaxAmountType1Code string
 
 type IBAN2007Identifier string
-
-type ISOTime time.Time
 
 type Instruction3Code string
 

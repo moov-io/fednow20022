@@ -1,3 +1,18 @@
+## Unreleased
+
+BREAKING CHANGES
+
+- The `ISOTime` types in `gen/camt_060_001_05`, `gen/pacs_008_001_08` and `gen/pacs_009_001_08` are removed. The `xs:time` fields now use the new `fednow.ISOTime` type. Code that converts to the old `ISOTime` types must use `fednow.ISOTime`.
+
+BUG FIXES
+
+- Fix `xs:time` values that were lost when decoding and written as empty elements when encoding. The fields are `TimePeriodDetails1.FrTm` and `ToTm` in camt.060, and `SettlementTimeRequest2.CLSTm`, `TillTm`, `FrTm` and `RjctTm` in pacs.008 and pacs.009.
+- `fednow.ISOTime` has `MarshalText`, `UnmarshalText`, `MarshalXML` and `UnmarshalXML`. It writes `hh:mm:ss` with the UTC offset of the value, like `fednow.ISODateTime`.
+
+BUILD
+
+- `scripts/fixup_imports.go` fails when a text replacement matches no file in `gen/`.
+
 ## v0.5.0 (Released 2026-12-02)
 
 BREAKING CHANGES

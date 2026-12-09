@@ -13,6 +13,7 @@ BUG FIXES
 - `fednow.ISOTime` writes the fractional seconds of a value that it read. Before, it did not write them.
 - `fednow.ISOTime` returns an error from `MarshalText` if it writes a UTC offset outside -14:00 to +14:00. XML Schema does not allow such an offset.
 - `fednow.ISOTime` writes a comma before fractional seconds as a dot, for example `10:51:23,5` is written as `10:51:23.5`. XML Schema uses a dot.
+- `fednow.ISOTime` keeps how a value was written in the name of its `time.Location`. A value that is read from text with no UTC offset, with fractional seconds, or with hour 24 has a location that is not `time.UTC`. A comparison with `==`, or `reflect.DeepEqual` against a UTC `time.Time`, can fail for these values. `Zone()` and `String()` show the name.
 
 BUILD
 

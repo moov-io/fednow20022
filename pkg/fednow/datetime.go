@@ -129,8 +129,8 @@ var (
 // It is used to find the fraction and the presence of the UTC offset.
 // Go also accepts a comma before fractional seconds, for example "10:51:23,5".
 // parseISOTime matches the layout with "." in place of the comma.
-// Other values that do not match are accepted as before, and are written as
-// hh:mm:ss with the UTC offset.
+// The fallback for a value that does not match is defensive only. The Go layouts
+// accept only values that match this layout, with "." or "," before the fraction.
 var isoTimeLayout = regexp.MustCompile(`^[0-9]{1,2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:?[0-9]{2})?$`)
 
 // isoTimeFractionPattern is a fractional second with the leading ".".

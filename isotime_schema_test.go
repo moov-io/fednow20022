@@ -130,6 +130,8 @@ func TestISOTimeOutputValidates(t *testing.T) {
 		{"24:00:00-05:00", func() fednow.ISOTime { return read("24:00:00-05:00") }, "24:00:00-05:00"},
 		{"24:00:00+0530", func() fednow.ISOTime { return read("24:00:00+0530") }, "24:00:00+05:30"},
 		{"24:00:00.000", func() fednow.ISOTime { return read("24:00:00.000") }, "24:00:00.000"},
+		{"24:00:00.0000000000", func() fednow.ISOTime { return read("24:00:00.0000000000") }, "24:00:00.0000000000"},
+		{"24:00:00.0000000000-05:00", func() fednow.ISOTime { return read("24:00:00.0000000000-05:00") }, "24:00:00.0000000000-05:00"},
 		{"10:51:23", func() fednow.ISOTime { return read("10:51:23") }, "10:51:23"},
 		{"10:51:23Z", func() fednow.ISOTime { return read("10:51:23Z") }, "10:51:23+00:00"},
 		{"10:51:23-04:00", func() fednow.ISOTime { return read("10:51:23-04:00") }, "10:51:23-04:00"},

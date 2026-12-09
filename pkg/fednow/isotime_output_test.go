@@ -13,7 +13,7 @@ import (
 // xsTimeOutputPattern is the lexical form of xs:time in XML Schema, without the
 // "Z" form and without the "+hhmm" form of a UTC offset. ISOTime does not write
 // these two forms. Hour 24 is allowed only as 24:00:00 with a fraction of zero.
-// Group 1 and group 2: the hours and minutes of the UTC offset.
+// Group 1: the sign of the UTC offset. Group 2 and group 3: the hours and minutes of the UTC offset.
 var xsTimeOutputPattern = regexp.MustCompile(`^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\.[0-9]+)?|24:00:00(?:\.0+)?)(?:([+-])([0-9]{2}):([0-9]{2}))?$`)
 
 // isXSTimeOutput reports whether out is a valid xs:time value in the forms that

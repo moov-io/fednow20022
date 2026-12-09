@@ -318,6 +318,7 @@ func TestISOTime_RoundTrip(t *testing.T) {
 			out, err := read.MarshalText()
 			require.NoError(t, err)
 			require.Equal(t, tc.want, string(out))
+			checkXSTimeOutput(t, string(out))
 
 			bs, err := xml.Marshal(read)
 			require.NoError(t, err)
@@ -422,7 +423,7 @@ func TestISOTime_OtherZoneName(t *testing.T) {
 }
 
 func TestISOTime_Rejected(t *testing.T) {
-	for _, bad := range []string{"24:00:00+15:00", "24:00:00+00:60", "24:00", "25:00:00", "24:00:00.", "10:51:23.", "24:00:00.001"} {
+	for _, bad := range []string{"24:00:00+15:00", "24:00:00+00:60", "24:00", "25:00:00", "24:00:00.", "10:51:23.", "24:00:00.001", "24:00:00,5", "24:00:00,0001"} {
 		var r fednow.ISOTime
 		require.Error(t, r.UnmarshalText([]byte(bad)), bad)
 	}

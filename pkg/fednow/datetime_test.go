@@ -311,6 +311,10 @@ func TestISOTime_RoundTrip(t *testing.T) {
 		{"1:51:23", "01:51:23"},
 		{"1:51:23.5", "01:51:23.5"},
 		{"1:51:23Z", "01:51:23+00:00"},
+		// A comma before the fractional seconds, which Go accepts
+		{"10:51:23,5", "10:51:23.5"},
+		{"10:51:23,50-04:00", "10:51:23.50-04:00"},
+		{"24:00:00,0", "24:00:00.0"},
 	}
 	for _, tc := range tests {
 		t.Run(fmt.Sprintf("%q", tc.in), func(t *testing.T) {
@@ -344,7 +348,7 @@ func TestISOTime_EndOfDayValue(t *testing.T) {
 	// The time.Time value is 00:00:00 with the offset of the input
 	require.Equal(t, "00:00:00-05:00", time.Time(read).Format("15:04:05-07:00"))
 
-	for _, bad := range []string{"24:00:01", "24:01:00", "24:00:00.001", "24:00:00.0001Z", "24:30:00-05:00", "24:00:00+15:00", "24:00:00+00:60", "24:00", "25:00:00", "24:00:00.", "10:51:23.", "24:00:00,5", "24:00:00,0001"} {
+	for _, bad := range []string{"24:00:01", "24:01:00", "24:00:00.001", "24:00:00.0001Z", "24:30:00-05:00", "24:00:00+15:00", "24:00:00+00:60", "24:00", "25:00:00", "24:00:00.", "10:51:23.", "24:00:00,5", "24:00:00,0001", "10:51:23,"} {
 		var r fednow.ISOTime
 		require.Error(t, r.UnmarshalText([]byte(bad)), bad)
 	}

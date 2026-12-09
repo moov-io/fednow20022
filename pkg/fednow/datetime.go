@@ -127,8 +127,10 @@ var (
 // fraction that starts with ".", and an optional UTC offset (Z, +hh:mm, -hh:mm,
 // +hhmm or -hhmm). Group 1: the fraction, with the ".". Group 2: the UTC offset.
 // It is used to find the fraction and the presence of the UTC offset.
-// Go also accepts values that do not match, for example "10:51:23,5" with a comma.
-// ISOTime accepts them as before, and writes them as hh:mm:ss with the UTC offset.
+// Go also accepts a comma before fractional seconds, for example "10:51:23,5".
+// parseISOTime matches the layout with "." in place of the comma.
+// Other values that do not match are accepted as before, and are written as
+// hh:mm:ss with the UTC offset.
 var isoTimeLayout = regexp.MustCompile(`^[0-9]{1,2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:?[0-9]{2})?$`)
 
 // isoTimeFractionPattern is a fractional second with the leading ".".
@@ -303,7 +305,10 @@ func parseISOTime(content string) (time.Time, error) {
 
 	var fraction, offset string
 	layoutKnown := false
-	if m := isoTimeLayout.FindStringSubmatch(content); m != nil {
+	// Go accepts a comma before fractional seconds. XML Schema uses ".".
+	// Match the layout with "." so that the fraction and the offset are found,
+	// and write the fraction with ".".
+	if m := isoTimeLayout.FindStringSubmatch(strings.Replace(content, ",", ".", 1)); m != nil {
 		fraction, offset, layoutKnown = m[1], m[2], true
 	}
 
@@ -322,8 +327,7 @@ func parseISOTime(content string) (time.Time, error) {
 	endOfDay := false
 	parseContent := content
 	if strings.HasPrefix(content, "24:") {
-		// A value that does not match isoTimeLayout, for example "24:00:00,5" with a
-		// comma, can have a fraction that is not zero. Reject it.
+		// Reject hour 24 when the value does not match isoTimeLayout.
 		if !layoutKnown || !strings.HasPrefix(content, "24:00:00") || strings.Trim(fraction, ".0") != "" {
 			return time.Time{}, fmt.Errorf("ISOTime has no time format found for %q", content)
 		}

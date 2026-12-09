@@ -57,7 +57,7 @@ func TestXSTimeOutputPattern(t *testing.T) {
 // FuzzISOTimeOutput checks that every value that ISOTime reads is written in a
 // form that is valid for xs:time.
 func FuzzISOTimeOutput(f *testing.F) {
-	for _, s := range []string{"24:00:00", "24:00:00Z", "10:51:23", "10:51:23-0400", "10:51:23.5", "1:51:23", "10:51:23,5", "24:00:00,0", "", "bad"} {
+	for _, s := range []string{"24:00:00", "24:00:00Z", "10:51:23", "10:51:23-0400", "10:51:23.5", "1:51:23", "10:51:23,5", "24:00:00,0", "10:51:23,5-04:00", "1:51:23.5", "", "bad"} {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, s string) {

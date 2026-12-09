@@ -18,6 +18,7 @@ jobs:
         command:
           - "go test ./test/fuzz/... -fuzz FuzzFedNowXML -fuzztime 10m"
           - "go test ./test/fuzz/... -fuzz FuzzFedNowTypes -fuzztime 10m"
+          - "go test ./pkg/fednow/... -fuzz FuzzISOTimeOutput -fuzztime 10m"
 
     steps:
     - name: Set up Go 1.x

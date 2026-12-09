@@ -163,6 +163,7 @@ const isoTimeWrittenZonePrefix = "isoTime|"
 //   - A value that had no UTC offset does not have the UTC location. A comparison
 //     with "==" or reflect.DeepEqual against a UTC time.Time can fail.
 //   - Zone() returns the name that keeps the information.
+//   - String(), and a format that uses MST, show the name that keeps the information.
 //   - gob and MarshalBinary keep only the offset. After a gob round trip, a value
 //     that had no UTC offset is written with "+00:00".
 //

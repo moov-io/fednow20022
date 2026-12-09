@@ -174,6 +174,9 @@ func TestISOTime_Text(t *testing.T) {
 		{"10:51:23-0400", 10, 51, 23, 0, -4 * 3600},
 		{"10:51:23.123", 10, 51, 23, 123000000, 0},
 		{"10:51:23.123Z", 10, 51, 23, 123000000, 0},
+		{"10:51:23+14:00", 10, 51, 23, 0, 14 * 3600},
+		{"10:51:23-14:00", 10, 51, 23, 0, -14 * 3600},
+		{" \n10:51:23-04:00\t", 10, 51, 23, 0, -4 * 3600},
 	}
 	for _, tc := range tests {
 		t.Run(tc.in, func(t *testing.T) {
@@ -206,6 +209,13 @@ func TestISOTime_Text(t *testing.T) {
 	require.Error(t, read.UnmarshalText([]byte("")))
 	require.Error(t, read.UnmarshalText([]byte("25:00:00")))
 	require.Error(t, read.UnmarshalText([]byte("not a time")))
+	require.Error(t, read.UnmarshalText([]byte("  ")))
+	for _, bad := range []string{"10:51:23+00:60", "10:51:23-00:60", "10:51:23+14:30", "10:51:23+15:00", "10:51:23-1460", "10:51:23+1430"} {
+		require.Error(t, read.UnmarshalText([]byte(bad)), bad)
+	}
+
+	require.NoError(t, xml.Unmarshal([]byte("<CLSTm> 10:51:23-04:00 </CLSTm>"), &read))
+	require.Equal(t, "10:51:23-04:00", time.Time(read).Format("15:04:05-07:00"))
 
 	err := xml.Unmarshal([]byte("<CLSTm>bad</CLSTm>"), &read)
 	require.ErrorContains(t, err, `CLSTm (namespace=): ISOTime has no time format found for "bad"`)

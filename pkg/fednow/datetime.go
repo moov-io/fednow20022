@@ -3,6 +3,9 @@ package fednow
 import (
 	"encoding/xml"
 	"fmt"
+	"regexp"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -166,7 +169,23 @@ func (i *ISOTime) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
 	return nil
 }
 
+// timeOffsetPattern finds a UTC offset at the end of a time: +hh:mm, -hh:mm, +hhmm or -hhmm.
+var timeOffsetPattern = regexp.MustCompile(`[+-]([0-9]{2}):?([0-9]{2})$`)
+
 func parseISOTime(content string) (time.Time, error) {
+	// xs:time collapses white space, so remove the white space around the value.
+	content = strings.Trim(content, " \t\r\n")
+
+	// time.Parse changes an offset such as +00:60 to +01:00. Check the offset first.
+	// XSD allows offsets from -14:00 to +14:00, and minutes from 00 to 59.
+	if m := timeOffsetPattern.FindStringSubmatch(content); m != nil {
+		hours, _ := strconv.Atoi(m[1])
+		minutes, _ := strconv.Atoi(m[2])
+		if minutes > 59 || hours > 14 || (hours == 14 && minutes != 0) {
+			return time.Time{}, fmt.Errorf("ISOTime offset is out of range in %q", content)
+		}
+	}
+
 	for idx := range acceptedTimeFormats {
 		tt, err := time.Parse(acceptedTimeFormats[idx], content)
 		if err == nil {

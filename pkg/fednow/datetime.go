@@ -114,9 +114,6 @@ func (i *ISODateTime) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error
 }
 
 var (
-	// defaultTimeFormat writes the UTC offset of the value, like ISODateTime does.
-	defaultTimeFormat = "15:04:05-07:00"
-
 	// A fractional second is accepted when the layout has none.
 	// A "Z" suffix means UTC.
 	acceptedTimeFormats = []string{
@@ -131,7 +128,10 @@ var (
 // Group 1: the fraction, with the ".". Group 2: the UTC offset.
 // Go also accepts some values that do not match this form, for example "1:51:23".
 // ISOTime accepts them as before, and writes them as hh:mm:ss with the UTC offset.
-var isoTimeLayout = regexp.MustCompile(`^[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:?[0-9]{2})?$`)
+var isoTimeLayout = regexp.MustCompile(`^[0-9]{1,2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:?[0-9]{2})?$`)
+
+// isoTimeFractionPattern is a fractional second with the leading ".".
+var isoTimeFractionPattern = regexp.MustCompile(`^\.[0-9]+$`)
 
 // isoTimeWrittenZonePrefix starts the name of a time.Location that keeps how an
 // xs:time value was written. The name has three parts, separated by "|":
@@ -157,23 +157,43 @@ const isoTimeWrittenZonePrefix = "isoTime|"
 // A value that is not read from text is written as hh:mm:ss with its UTC offset.
 // The time.Time methods that change the location, such as UTC, Local and In,
 // remove this information. MarshalText then writes hh:mm:ss with the UTC offset.
+//
+// Side effects of keeping this information in the location:
+//   - A value that had no UTC offset does not have the UTC location. A comparison
+//     with "==" or reflect.DeepEqual against a UTC time.Time can fail.
+//   - Zone() returns the name that keeps the information.
+//   - gob and MarshalBinary keep only the offset. After a gob round trip, a value
+//     that had no UTC offset is written with "+00:00".
+//
+// MarshalText returns an error if it writes a UTC offset outside -14:00 to +14:00.
 type ISOTime time.Time
 
 // MarshalText implements encoding.TextMarshaler.
 func (i ISOTime) MarshalText() ([]byte, error) {
 	t := time.Time(i)
+
 	if w, ok := readISOTimeWritten(t); ok {
 		hour := t.Format("15")
 		if w.endOfDay {
 			hour = "24"
 		}
 		out := hour + t.Format(":04:05") + w.fraction
-		if !w.noOffset {
-			out += t.Format("-07:00")
+		if w.noOffset {
+			return []byte(out), nil
 		}
-		return []byte(out), nil
+		return appendOffset(out, t)
 	}
-	return []byte(t.Truncate(time.Second).Format(defaultTimeFormat)), nil
+	return appendOffset(t.Truncate(time.Second).Format("15:04:05"), t)
+}
+
+// appendOffset adds the UTC offset of t to out.
+// XML Schema allows UTC offsets from -14:00 to +14:00. A value that is built in
+// code can have an offset outside this range. appendOffset returns an error for it.
+func appendOffset(out string, t time.Time) ([]byte, error) {
+	if _, offset := t.Zone(); offset > 14*3600 || offset < -14*3600 {
+		return nil, fmt.Errorf("ISOTime offset %s is out of range", t.Format("-07:00"))
+	}
+	return []byte(out + t.Format("-07:00")), nil
 }
 
 // UnmarshalText implements encoding.TextUnmarshaler. It accepts the same
@@ -249,10 +269,10 @@ func readISOTimeWritten(t time.Time) (isoTimeWritten, bool) {
 		noOffset: parts[1] == "1",
 		fraction: parts[2],
 	}
-	if w.endOfDay && (t.Hour() != 0 || t.Minute() != 0 || t.Second() != 0) {
+	if w.endOfDay && (t.Hour() != 0 || t.Minute() != 0 || t.Second() != 0 || t.Nanosecond() != 0) {
 		w.endOfDay = false
 	}
-	if !fractionMatches(w.fraction, t.Nanosecond()) {
+	if w.fraction != "" && (!isoTimeFractionPattern.MatchString(w.fraction) || !fractionMatches(w.fraction, t.Nanosecond())) {
 		w.fraction = ""
 	}
 	return w, true

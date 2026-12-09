@@ -305,8 +305,10 @@ func TestISOTime_RoundTrip(t *testing.T) {
 		{"10:51:23.123456789Z", "10:51:23.123456789+00:00"},
 		{"10:51:23.1234567891-04:00", "10:51:23.1234567891-04:00"},
 		{"10:51:23.25-0400", "10:51:23.25-04:00"},
-		// A value that Go accepts and the lexical form does not describe
-		{"1:51:23", "01:51:23+00:00"},
+		// A one-digit hour, which Go accepts
+		{"1:51:23", "01:51:23"},
+		{"1:51:23.5", "01:51:23.5"},
+		{"1:51:23Z", "01:51:23+00:00"},
 	}
 	for _, tc := range tests {
 		t.Run(fmt.Sprintf("%q", tc.in), func(t *testing.T) {
@@ -409,11 +411,13 @@ func TestISOTime_ChangedValue(t *testing.T) {
 }
 
 func TestISOTime_OtherZoneName(t *testing.T) {
-	for _, name := range []string{"isoTime|x", "isoTime|2|0|", "isoTime|0|0|.5|x", "isoTime|a|b|"} {
-		v := fednow.ISOTime(time.Date(0, 1, 1, 10, 51, 23, 0, time.FixedZone(name, 0)))
-		out, err := v.MarshalText()
-		require.NoError(t, err)
-		require.Equal(t, "10:51:23+00:00", string(out), name)
+	for _, name := range []string{"isoTime|x", "isoTime|2|0|", "isoTime|0|0|.5|x", "isoTime|a|b|", "isoTime|0|0|5", "isoTime|0|0|.", "isoTime|0|0|.+5"} {
+		for _, nsec := range []int{0, 500000000, 50000000} {
+			v := fednow.ISOTime(time.Date(0, 1, 1, 10, 51, 23, nsec, time.FixedZone(name, 0)))
+			out, err := v.MarshalText()
+			require.NoError(t, err)
+			require.Equal(t, "10:51:23+00:00", string(out), name)
+		}
 	}
 }
 
@@ -422,4 +426,39 @@ func TestISOTime_Rejected(t *testing.T) {
 		var r fednow.ISOTime
 		require.Error(t, r.UnmarshalText([]byte(bad)), bad)
 	}
+}
+
+func TestISOTime_OutputOffsetOutOfRange(t *testing.T) {
+	for _, offset := range []int{15 * 3600, -15 * 3600, 14*3600 + 60, -14*3600 - 1} {
+		v := fednow.ISOTime(time.Date(2026, time.December, 9, 10, 51, 23, 0, time.FixedZone("", offset)))
+		_, err := v.MarshalText()
+		require.ErrorContains(t, err, "ISOTime offset", offset)
+
+		_, err = xml.Marshal(v)
+		require.Error(t, err, offset)
+	}
+
+	// The limits are valid
+	for _, offset := range []int{14 * 3600, -14 * 3600} {
+		v := fednow.ISOTime(time.Date(2026, time.December, 9, 10, 51, 23, 0, time.FixedZone("", offset)))
+		_, err := v.MarshalText()
+		require.NoError(t, err, offset)
+	}
+
+	// A value with no UTC offset does not write the offset
+	var read fednow.ISOTime
+	require.NoError(t, read.UnmarshalText([]byte("10:51:23")))
+	v := fednow.ISOTime(time.Time(read).In(time.FixedZone(time.Time(read).Location().String(), 15*3600)))
+	out, err := v.MarshalText()
+	require.NoError(t, err)
+	require.Equal(t, "01:51:23", string(out))
+}
+
+func TestISOTime_EndOfDayWithNanoseconds(t *testing.T) {
+	var read fednow.ISOTime
+	require.NoError(t, read.UnmarshalText([]byte("24:00:00")))
+
+	out, err := fednow.ISOTime(time.Time(read).Add(500 * time.Millisecond)).MarshalText()
+	require.NoError(t, err)
+	require.Equal(t, "00:00:00", string(out))
 }

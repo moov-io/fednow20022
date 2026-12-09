@@ -11,6 +11,7 @@ BUG FIXES
 - `fednow.ISOTime` accepts `24:00:00` (midnight at the end of the day), with or without a UTC offset, and writes it back as `24:00:00`. It accepts hour 24 only when the minutes, the seconds and the fraction are zero. Before, a message with this value did not decode.
 - `fednow.ISOTime` writes a value that had no UTC offset with no UTC offset. Before, it wrote `+00:00`.
 - `fednow.ISOTime` writes the fractional seconds of a value that it read. Before, it did not write them.
+- `fednow.ISOTime` returns an error from `MarshalText` if it writes a UTC offset outside -14:00 to +14:00. XML Schema does not allow such an offset.
 
 BUILD
 

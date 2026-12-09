@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/moov-io/fednow20022/gen/fednow_incoming_external"
 	"github.com/moov-io/fednow20022/gen/fednow_outgoing_external"
@@ -105,27 +106,46 @@ func TestSampleFilesValidateAfterEncoding(t *testing.T) {
 // xs:time fields of a pacs.008, and validates the output against the XSD files.
 // camt.060 and pacs.009 use the same xs:time type, with no other facets.
 func TestISOTimeOutputValidates(t *testing.T) {
-	inputs := []string{
-		"24:00:00",
-		"24:00:00Z",
-		"24:00:00-05:00",
-		"24:00:00+0530",
-		"24:00:00.000",
-		"10:51:23",
-		"10:51:23Z",
-		"10:51:23-04:00",
-		"10:51:23-0400",
-		"10:51:23+14:00",
-		"10:51:23.5",
-		"10:51:23.1234567891-04:00",
-		"1:51:23",
+	read := func(in string) fednow.ISOTime {
+		var tm fednow.ISOTime
+		if err := tm.UnmarshalText([]byte(in)); err != nil {
+			t.Fatal(err)
+		}
+		return tm
 	}
-	for _, in := range inputs {
-		t.Run(in, func(t *testing.T) {
-			var tm fednow.ISOTime
-			if err := tm.UnmarshalText([]byte(in)); err != nil {
-				t.Fatal(err)
-			}
+
+	tests := []struct {
+		name  string
+		value func() fednow.ISOTime
+		want  string
+	}{
+		{"24:00:00", func() fednow.ISOTime { return read("24:00:00") }, "24:00:00"},
+		{"24:00:00Z", func() fednow.ISOTime { return read("24:00:00Z") }, "24:00:00+00:00"},
+		{"24:00:00-05:00", func() fednow.ISOTime { return read("24:00:00-05:00") }, "24:00:00-05:00"},
+		{"24:00:00+0530", func() fednow.ISOTime { return read("24:00:00+0530") }, "24:00:00+05:30"},
+		{"24:00:00.000", func() fednow.ISOTime { return read("24:00:00.000") }, "24:00:00.000"},
+		{"10:51:23", func() fednow.ISOTime { return read("10:51:23") }, "10:51:23"},
+		{"10:51:23Z", func() fednow.ISOTime { return read("10:51:23Z") }, "10:51:23+00:00"},
+		{"10:51:23-04:00", func() fednow.ISOTime { return read("10:51:23-04:00") }, "10:51:23-04:00"},
+		{"10:51:23-0400", func() fednow.ISOTime { return read("10:51:23-0400") }, "10:51:23-04:00"},
+		{"10:51:23+14:00", func() fednow.ISOTime { return read("10:51:23+14:00") }, "10:51:23+14:00"},
+		{"10:51:23.5", func() fednow.ISOTime { return read("10:51:23.5") }, "10:51:23.5"},
+		{"10:51:23.1234567891-04:00", func() fednow.ISOTime { return read("10:51:23.1234567891-04:00") }, "10:51:23.1234567891-04:00"},
+		{"1:51:23", func() fednow.ISOTime { return read("1:51:23") }, "01:51:23"},
+		// Values that are built in code are written with the UTC offset of the value.
+		{"built in code, UTC", func() fednow.ISOTime {
+			return fednow.ISOTime(time.Date(2026, time.December, 9, 10, 51, 23, 0, time.UTC))
+		}, "10:51:23+00:00"},
+		{"built in code, -05:00", func() fednow.ISOTime {
+			return fednow.ISOTime(time.Date(2026, time.December, 9, 10, 51, 23, 0, time.FixedZone("EST", -5*3600)))
+		}, "10:51:23-05:00"},
+		{"built in code, +05:45", func() fednow.ISOTime {
+			return fednow.ISOTime(time.Date(2026, time.December, 9, 10, 51, 23, 500, time.FixedZone("NPT", 5*3600+45*60)))
+		}, "10:51:23+05:45"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			tm := tc.value()
 
 			doc := buildCustomerCreditTransfer()
 			xfer := doc.FedNowIncomingMessage.FedNowCustomerCreditTransfer
@@ -138,6 +158,11 @@ func TestISOTimeOutputValidates(t *testing.T) {
 			out, err := xml.MarshalIndent(doc, "", "  ")
 			if err != nil {
 				t.Fatal(err)
+			}
+			for _, element := range []string{"CLSTm", "TillTm", "FrTm", "RjctTm"} {
+				if !bytes.Contains(out, []byte("<"+element+">"+tc.want+"</"+element+">")) {
+					t.Errorf("output does not contain <%s>%s</%s>:\n%s", element, tc.want, element, out)
+				}
 			}
 			validateWithXSD(t, out, "fednow-incoming_external.xsd")
 		})

@@ -8,6 +8,9 @@ BUG FIXES
 
 - Fix `xs:time` values that were lost when decoding and written as empty elements when encoding. The fields are `TimePeriodDetails1.FrTm` and `ToTm` in camt.060, and `SettlementTimeRequest2.CLSTm`, `TillTm`, `FrTm` and `RjctTm` in pacs.008 and pacs.009.
 - `fednow.ISOTime` has `MarshalText`, `UnmarshalText`, `MarshalXML` and `UnmarshalXML`. It writes `hh:mm:ss` with the UTC offset of the value, like `fednow.ISODateTime`. It removes the white space around a value, and it rejects an offset that is out of range (more than 14:00, or more than 59 minutes).
+- `fednow.ISOTime` accepts `24:00:00` (midnight at the end of the day), with or without a UTC offset, and writes it back as `24:00:00`. It accepts hour 24 only when the minutes, the seconds and the fraction are zero. Before, a message with this value did not decode.
+- `fednow.ISOTime` writes a value that had no UTC offset with no UTC offset. Before, it wrote `+00:00`.
+- `fednow.ISOTime` writes the fractional seconds of a value that it read. Before, it did not write them.
 
 BUILD
 

@@ -145,11 +145,15 @@ const isoTimeWrittenZonePrefix = "isoTime|"
 // XML Schema lets an xs:time be 24:00:00 (midnight at the end of the day), have
 // fractional seconds, and have no UTC offset. ISOTime keeps these three things
 // in the name of the time.Location of the value, and MarshalText writes them again:
-//   - "24:00:00" is written as "24:00:00", not as "00:00:00". The time.Time value is 00:00:00.
+//   - "24:00:00" is written as "24:00:00", not as "00:00:00". The time.Time value is 00:00:00
+//     on the zero date, so it is equal to a value read from "00:00:00" and before a later time.
 //   - A value with no UTC offset is written with no UTC offset.
 //   - The fractional seconds are written as they were read.
 //
 // A "+hhmm" offset is written as "+hh:mm", and "Z" is written as "+00:00".
+// The FedNow XSD files define ISOTime as xs:time with no pattern or other facet.
+// XML Schema allows 24:00:00, fractional seconds and a missing UTC offset in
+// xs:time. XML Schema does not allow the "+hhmm" form of an offset.
 // A value that is not read from text is written as hh:mm:ss with its UTC offset.
 // The time.Time methods that change the location, such as UTC, Local and In,
 // remove this information. MarshalText then writes hh:mm:ss with the UTC offset.
@@ -172,6 +176,8 @@ func (i ISOTime) MarshalText() ([]byte, error) {
 	return []byte(t.Truncate(time.Second).Format(defaultTimeFormat)), nil
 }
 
+// UnmarshalText implements encoding.TextUnmarshaler. It accepts the same
+// formats as UnmarshalXML.
 func (i *ISOTime) UnmarshalText(text []byte) error {
 	tt, err := parseISOTime(string(text))
 	if err != nil {
@@ -227,6 +233,8 @@ func withISOTimeWritten(t time.Time, w isoTimeWritten) time.Time {
 }
 
 // readISOTimeWritten returns how the value was written, if the location keeps it.
+// If the time of day changed after the value was read, it removes the hour 24
+// flag and the fraction, but it keeps the no-offset flag.
 func readISOTimeWritten(t time.Time) (isoTimeWritten, bool) {
 	name := t.Location().String()
 	if !strings.HasPrefix(name, isoTimeWrittenZonePrefix) {
@@ -241,13 +249,11 @@ func readISOTimeWritten(t time.Time) (isoTimeWritten, bool) {
 		noOffset: parts[1] == "1",
 		fraction: parts[2],
 	}
-	// If the value changed after it was read, do not use the stored information.
-	// Hour 24 is midnight, and the fractional seconds must agree with the value.
 	if w.endOfDay && (t.Hour() != 0 || t.Minute() != 0 || t.Second() != 0) {
-		return isoTimeWritten{}, false
+		w.endOfDay = false
 	}
 	if !fractionMatches(w.fraction, t.Nanosecond()) {
-		return isoTimeWritten{}, false
+		w.fraction = ""
 	}
 	return w, true
 }

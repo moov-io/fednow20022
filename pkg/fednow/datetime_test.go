@@ -380,3 +380,46 @@ func TestISOTime_GeneratedFieldsRoundTrip(t *testing.T) {
 		require.Equal(t, in, string(bs))
 	})
 }
+
+// TestISOTime_ChangedValue checks a value that is changed after it was read.
+// The output then uses the time of day of the changed value. A missing UTC
+// offset stays missing.
+func TestISOTime_ChangedValue(t *testing.T) {
+	tests := []struct {
+		in   string
+		mod  func(time.Time) time.Time
+		want string
+	}{
+		{"10:51:23.50", func(t time.Time) time.Time { return t.Add(250 * time.Millisecond) }, "10:51:23"},
+		{"10:51:23.50", func(t time.Time) time.Time { return t.Truncate(time.Second) }, "10:51:23"},
+		{"24:00:00", func(t time.Time) time.Time { return t.Add(time.Hour) }, "01:00:00"},
+		{"24:00:00-05:00", func(t time.Time) time.Time { return t.Add(time.Hour) }, "01:00:00-05:00"},
+		{"10:51:23.5-04:00", func(t time.Time) time.Time { return t.UTC() }, "14:51:23+00:00"},
+	}
+	for _, tc := range tests {
+		t.Run(fmt.Sprintf("%q", tc.in), func(t *testing.T) {
+			var read fednow.ISOTime
+			require.NoError(t, read.UnmarshalText([]byte(tc.in)))
+
+			out, err := fednow.ISOTime(tc.mod(time.Time(read))).MarshalText()
+			require.NoError(t, err)
+			require.Equal(t, tc.want, string(out))
+		})
+	}
+}
+
+func TestISOTime_OtherZoneName(t *testing.T) {
+	for _, name := range []string{"isoTime|x", "isoTime|2|0|", "isoTime|0|0|.5|x", "isoTime|a|b|"} {
+		v := fednow.ISOTime(time.Date(0, 1, 1, 10, 51, 23, 0, time.FixedZone(name, 0)))
+		out, err := v.MarshalText()
+		require.NoError(t, err)
+		require.Equal(t, "10:51:23+00:00", string(out), name)
+	}
+}
+
+func TestISOTime_Rejected(t *testing.T) {
+	for _, bad := range []string{"24:00:00+15:00", "24:00:00+00:60", "24:00", "25:00:00", "24:00:00.", "10:51:23.", "24:00:00.001"} {
+		var r fednow.ISOTime
+		require.Error(t, r.UnmarshalText([]byte(bad)), bad)
+	}
+}

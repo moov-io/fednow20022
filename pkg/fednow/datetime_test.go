@@ -315,6 +315,8 @@ func TestISOTime_RoundTrip(t *testing.T) {
 		{"10:51:23,5", "10:51:23.5"},
 		{"10:51:23,50-04:00", "10:51:23.50-04:00"},
 		{"24:00:00,0", "24:00:00.0"},
+		{"24:00:00,000", "24:00:00.000"},
+		{"24:00:00,0-05:00", "24:00:00.0-05:00"},
 	}
 	for _, tc := range tests {
 		t.Run(fmt.Sprintf("%q", tc.in), func(t *testing.T) {
@@ -461,4 +463,25 @@ func TestISOTime_EndOfDayWithNanoseconds(t *testing.T) {
 	out, err := fednow.ISOTime(time.Time(read).Add(500 * time.Millisecond)).MarshalText()
 	require.NoError(t, err)
 	require.Equal(t, "00:00:00", string(out))
+}
+
+// TestISOTime_ZoneNameEndOfDayFraction checks a location name that is not made by
+// ISOTime and that keeps hour 24 with a fraction that is not zero.
+// XML Schema does not allow hour 24 with such a fraction, so the output uses 00.
+func TestISOTime_ZoneNameEndOfDayFraction(t *testing.T) {
+	tests := []struct {
+		name string
+		want string
+	}{
+		{"isoTime|1|1|.0000000001", "00:00:00.0000000001"},
+		{"isoTime|1|0|.0000000001", "00:00:00.0000000001+00:00"},
+		{"isoTime|1|1|.0000000000", "24:00:00.0000000000"},
+	}
+	for _, tc := range tests {
+		v := fednow.ISOTime(time.Date(0, 1, 1, 0, 0, 0, 0, time.FixedZone(tc.name, 0)))
+		out, err := v.MarshalText()
+		require.NoError(t, err)
+		require.Equal(t, tc.want, string(out), tc.name)
+		checkXSTimeOutput(t, string(out))
+	}
 }

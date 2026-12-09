@@ -273,7 +273,9 @@ func readISOTimeWritten(t time.Time) (isoTimeWritten, bool) {
 		noOffset: parts[1] == "1",
 		fraction: parts[2],
 	}
-	if w.endOfDay && (t.Hour() != 0 || t.Minute() != 0 || t.Second() != 0 || t.Nanosecond() != 0) {
+	// XML Schema allows hour 24 only with a fraction of zero, including the
+	// digits after the ninth digit that Go does not keep.
+	if w.endOfDay && (t.Hour() != 0 || t.Minute() != 0 || t.Second() != 0 || t.Nanosecond() != 0 || strings.Trim(w.fraction, ".0") != "") {
 		w.endOfDay = false
 	}
 	if w.fraction != "" && (!isoTimeFractionPattern.MatchString(w.fraction) || !fractionMatches(w.fraction, t.Nanosecond())) {

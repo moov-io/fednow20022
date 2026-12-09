@@ -342,7 +342,7 @@ func TestISOTime_EndOfDayValue(t *testing.T) {
 	// The time.Time value is 00:00:00 with the offset of the input
 	require.Equal(t, "00:00:00-05:00", time.Time(read).Format("15:04:05-07:00"))
 
-	for _, bad := range []string{"24:00:01", "24:01:00", "24:00:00.001", "24:00:00.0001Z", "24:30:00-05:00"} {
+	for _, bad := range []string{"24:00:01", "24:01:00", "24:00:00.001", "24:00:00.0001Z", "24:30:00-05:00", "24:00:00+15:00", "24:00:00+00:60", "24:00", "25:00:00", "24:00:00.", "10:51:23.", "24:00:00,5", "24:00:00,0001"} {
 		var r fednow.ISOTime
 		require.Error(t, r.UnmarshalText([]byte(bad)), bad)
 	}
@@ -419,13 +419,6 @@ func TestISOTime_OtherZoneName(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, "10:51:23+00:00", string(out), name)
 		}
-	}
-}
-
-func TestISOTime_Rejected(t *testing.T) {
-	for _, bad := range []string{"24:00:00+15:00", "24:00:00+00:60", "24:00", "25:00:00", "24:00:00.", "10:51:23.", "24:00:00.001", "24:00:00,5", "24:00:00,0001"} {
-		var r fednow.ISOTime
-		require.Error(t, r.UnmarshalText([]byte(bad)), bad)
 	}
 }
 

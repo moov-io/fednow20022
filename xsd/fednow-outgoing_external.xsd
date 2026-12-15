@@ -30,11 +30,15 @@ Use of them does not imply any affiliation with or endorsement by them.
     xmlns:a998="urn:swift:xsd:admi.998.001.02"
     xmlns:p2="urn:iso:std:iso:20022:tech:xsd:pacs.002.001.10"
     xmlns:p4="urn:iso:std:iso:20022:tech:xsd:pacs.004.001.10"
+    xmlns:p4_14="urn:iso:std:iso:20022:tech:xsd:pacs.004.001.14"
     xmlns:p8="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08"
+    xmlns:p8_13="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.13"
     xmlns:p9="urn:iso:std:iso:20022:tech:xsd:pacs.009.001.08"
     xmlns:p28="urn:iso:std:iso:20022:tech:xsd:pacs.028.001.03"
     xmlns:pain13="urn:iso:std:iso:20022:tech:xsd:pain.013.001.07"
+    xmlns:pain13_11="urn:iso:std:iso:20022:tech:xsd:pain.013.001.11"
     xmlns:pain14="urn:iso:std:iso:20022:tech:xsd:pain.014.001.07"
+    xmlns:pain14_11="urn:iso:std:iso:20022:tech:xsd:pain.014.001.11"
     xmlns:c26="urn:iso:std:iso:20022:tech:xsd:camt.026.001.07"
     xmlns:c28="urn:iso:std:iso:20022:tech:xsd:camt.028.001.09"
     xmlns:c29="urn:iso:std:iso:20022:tech:xsd:camt.029.001.09"
@@ -72,8 +76,14 @@ Use of them does not imply any affiliation with or endorsement by them.
     <xs:import namespace="urn:iso:std:iso:20022:tech:xsd:pacs.004.001.10"
         schemaLocation="iso/pacs.004.001.10.xsd" />
 
+    <xs:import namespace="urn:iso:std:iso:20022:tech:xsd:pacs.004.001.14"
+        schemaLocation="iso/pacs.004.001.14.xsd" />
+
     <xs:import namespace="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08"
         schemaLocation="iso/pacs.008.001.08.xsd" />
+
+    <xs:import namespace="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.13"
+        schemaLocation="iso/pacs.008.001.13.xsd" />
 
     <xs:import namespace="urn:iso:std:iso:20022:tech:xsd:pacs.009.001.08"
         schemaLocation="iso/pacs.009.001.08.xsd" />
@@ -84,8 +94,14 @@ Use of them does not imply any affiliation with or endorsement by them.
     <xs:import namespace="urn:iso:std:iso:20022:tech:xsd:pain.013.001.07"
         schemaLocation="iso/pain.013.001.07.xsd" />
 
+    <xs:import namespace="urn:iso:std:iso:20022:tech:xsd:pain.013.001.11"
+               schemaLocation="iso/pain.013.001.11.xsd" />
+
     <xs:import namespace="urn:iso:std:iso:20022:tech:xsd:pain.014.001.07"
         schemaLocation="iso/pain.014.001.07.xsd" />
+
+    <xs:import namespace="urn:iso:std:iso:20022:tech:xsd:pain.014.001.11"
+               schemaLocation="iso/pain.014.001.11.xsd" />
 
     <xs:import namespace="urn:iso:std:iso:20022:tech:xsd:camt.026.001.07"
         schemaLocation="iso/camt.026.001.07.xsd" />
@@ -140,10 +156,14 @@ Use of them does not imply any affiliation with or endorsement by them.
                     <xs:element ref="FedNowPaymentStatus" />
                     <xs:element ref="FedNowPaymentReturn" />
                     <xs:element ref="FedNowCustomerCreditTransfer" />
+                    <xs:element ref="FedNowCustomerCreditTransferV2" />
                     <xs:element ref="FedNowInstitutionCreditTransfer" />
                     <xs:element ref="FedNowPaymentStatusRequest" />
                     <xs:element ref="FedNowRequestForPayment" />
+                    <xs:element ref="FedNowRequestForPaymentV2" />
+                    <xs:element ref="FedNowPaymentReturnV2" />
                     <xs:element ref="FedNowRequestForPaymentResponse" />
+                    <xs:element ref="FedNowRequestForPaymentResponseV2" />
                     <xs:element ref="FedNowInformationRequest" />
                     <xs:element ref="FedNowAdditionalPaymentInformation" />
                     <xs:element ref="FedNowReturnRequestResponse" />
@@ -224,11 +244,29 @@ Use of them does not imply any affiliation with or endorsement by them.
         </xs:complexType>
     </xs:element>
 
+    <xs:element name="FedNowPaymentReturnV2">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element ref="bah:AppHdr" />
+                <xs:element ref="p4_14:Document" />
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
     <xs:element name="FedNowCustomerCreditTransfer">
         <xs:complexType>
             <xs:sequence>
                 <xs:element ref="bah:AppHdr" />
                 <xs:element ref="p8:Document" />
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="FedNowCustomerCreditTransferV2">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element ref="bah:AppHdr" />
+                <xs:element ref="p8_13:Document" />
             </xs:sequence>
         </xs:complexType>
     </xs:element>
@@ -260,11 +298,29 @@ Use of them does not imply any affiliation with or endorsement by them.
         </xs:complexType>
     </xs:element>
 
+    <xs:element name="FedNowRequestForPaymentV2">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element ref="bah:AppHdr" />
+                <xs:element ref="pain13_11:Document" />
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
     <xs:element name="FedNowRequestForPaymentResponse">
         <xs:complexType>
             <xs:sequence>
                 <xs:element ref="bah:AppHdr" />
                 <xs:element ref="pain14:Document" />
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="FedNowRequestForPaymentResponseV2">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element ref="bah:AppHdr" />
+                <xs:element ref="pain14_11:Document" />
             </xs:sequence>
         </xs:complexType>
     </xs:element>

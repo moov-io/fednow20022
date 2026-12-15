@@ -19,11 +19,15 @@ import (
 	"github.com/moov-io/fednow20022/gen/head_001_001_02"
 	"github.com/moov-io/fednow20022/gen/pacs_002_001_10"
 	"github.com/moov-io/fednow20022/gen/pacs_004_001_10"
+	"github.com/moov-io/fednow20022/gen/pacs_004_001_14"
 	"github.com/moov-io/fednow20022/gen/pacs_008_001_08"
+	"github.com/moov-io/fednow20022/gen/pacs_008_001_13"
 	"github.com/moov-io/fednow20022/gen/pacs_009_001_08"
 	"github.com/moov-io/fednow20022/gen/pacs_028_001_03"
 	"github.com/moov-io/fednow20022/gen/pain_013_001_07"
+	"github.com/moov-io/fednow20022/gen/pain_013_001_11"
 	"github.com/moov-io/fednow20022/gen/pain_014_001_07"
+	"github.com/moov-io/fednow20022/gen/pain_014_001_11"
 )
 
 // Element
@@ -56,7 +60,11 @@ type FedNowIncomingMessage struct {
 
 	FedNowPaymentReturn *FedNowPaymentReturn `xml:"FedNowPaymentReturn"`
 
+	FedNowPaymentReturnV2 *FedNowPaymentReturnV2 `xml:"FedNowPaymentReturnV2"`
+
 	FedNowCustomerCreditTransfer *FedNowCustomerCreditTransfer `xml:"FedNowCustomerCreditTransfer"`
+
+	FedNowCustomerCreditTransferV2 *FedNowCustomerCreditTransferV2 `xml:"FedNowCustomerCreditTransferV2"`
 
 	FedNowInstitutionCreditTransfer *FedNowInstitutionCreditTransfer `xml:"FedNowInstitutionCreditTransfer"`
 
@@ -64,7 +72,11 @@ type FedNowIncomingMessage struct {
 
 	FedNowRequestForPayment *FedNowRequestForPayment `xml:"FedNowRequestForPayment"`
 
+	FedNowRequestForPaymentV2 *FedNowRequestForPaymentV2 `xml:"FedNowRequestForPaymentV2"`
+
 	FedNowRequestForPaymentResponse *FedNowRequestForPaymentResponse `xml:"FedNowRequestForPaymentResponse"`
+
+	FedNowRequestForPaymentResponseV2 *FedNowRequestForPaymentResponseV2 `xml:"FedNowRequestForPaymentResponseV2"`
 
 	FedNowInformationRequest *FedNowInformationRequest `xml:"FedNowInformationRequest"`
 
@@ -140,12 +152,30 @@ type FedNowPaymentReturn struct {
 }
 
 // Element
+type FedNowPaymentReturnV2 struct {
+	XMLName xml.Name `xml:"FedNowPaymentReturnV2"`
+
+	AppHdr head_001_001_02.BusinessApplicationHeaderV02 `xml:"AppHdr"`
+
+	Document pacs_004_001_14.Document `xml:"Document"`
+}
+
+// Element
 type FedNowCustomerCreditTransfer struct {
 	XMLName xml.Name `xml:"FedNowCustomerCreditTransfer"`
 
 	AppHdr head_001_001_02.BusinessApplicationHeaderV02 `xml:"AppHdr"`
 
 	Document pacs_008_001_08.Document `xml:"Document"`
+}
+
+// Element
+type FedNowCustomerCreditTransferV2 struct {
+	XMLName xml.Name `xml:"FedNowCustomerCreditTransferV2"`
+
+	AppHdr head_001_001_02.BusinessApplicationHeaderV02 `xml:"AppHdr"`
+
+	Document pacs_008_001_13.Document `xml:"Document"`
 }
 
 // Element
@@ -176,12 +206,30 @@ type FedNowRequestForPayment struct {
 }
 
 // Element
+type FedNowRequestForPaymentV2 struct {
+	XMLName xml.Name `xml:"FedNowRequestForPaymentV2"`
+
+	AppHdr head_001_001_02.BusinessApplicationHeaderV02 `xml:"AppHdr"`
+
+	Document pain_013_001_11.Document `xml:"Document"`
+}
+
+// Element
 type FedNowRequestForPaymentResponse struct {
 	XMLName xml.Name `xml:"FedNowRequestForPaymentResponse"`
 
 	AppHdr head_001_001_02.BusinessApplicationHeaderV02 `xml:"AppHdr"`
 
 	Document pain_014_001_07.Document `xml:"Document"`
+}
+
+// Element
+type FedNowRequestForPaymentResponseV2 struct {
+	XMLName xml.Name `xml:"FedNowRequestForPaymentResponseV2"`
+
+	AppHdr head_001_001_02.BusinessApplicationHeaderV02 `xml:"AppHdr"`
+
+	Document pain_014_001_11.Document `xml:"Document"`
 }
 
 // Element

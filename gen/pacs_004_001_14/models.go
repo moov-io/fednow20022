@@ -12,7 +12,7 @@ import (
 type Document struct {
 	XMLName xml.Name `xml:"Document"`
 
-	PmtRtr PaymentReturnV14 `xml:",any"`
+	PmtRtr PaymentReturnV14 `xml:"PmtRtr"`
 }
 
 // XSD ComplexType declarations
@@ -984,7 +984,7 @@ type PaymentReturnReason7 struct {
 }
 
 type PaymentReturnV14 struct {
-	XMLName xml.Name
+	XMLName xml.Name `xml:"PmtRtr"`
 
 	GrpHdr GroupHeader123 `xml:"GrpHdr"`
 

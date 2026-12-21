@@ -12,7 +12,7 @@ import (
 type Document struct {
 	XMLName xml.Name `xml:"Document"`
 
-	FIToFICstmrCdtTrf FIToFICustomerCreditTransferV13 `xml:",any"`
+	FIToFICstmrCdtTrf FIToFICustomerCreditTransferV13 `xml:"FIToFICstmrCdtTrf"`
 }
 
 // XSD ComplexType declarations
@@ -476,7 +476,7 @@ type DocumentType2Choice struct {
 }
 
 type FIToFICustomerCreditTransferV13 struct {
-	XMLName xml.Name
+	XMLName xml.Name `xml:"FIToFICstmrCdtTrf"`
 
 	GrpHdr GroupHeader131 `xml:"GrpHdr"`
 

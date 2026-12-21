@@ -203,6 +203,50 @@ func FlipMessageDirection(input []byte) ([]byte, error) {
 					},
 				},
 			})
+
+		case fednowOutgoingDoc.FedNowOutgoingMessage.FedNowPaymentReturnV2 != nil:
+			msg := fednowOutgoingDoc.FedNowOutgoingMessage.FedNowPaymentReturnV2
+			return xml.Marshal(fednow_incoming_external.FedNowIncoming{
+				FedNowIncomingMessage: fednow_incoming_external.FedNowIncomingMessage{
+					FedNowPaymentReturnV2: &fednow_incoming_external.FedNowPaymentReturnV2{
+						AppHdr:   msg.AppHdr,
+						Document: msg.Document,
+					},
+				},
+			})
+
+		case fednowOutgoingDoc.FedNowOutgoingMessage.FedNowCustomerCreditTransferV2 != nil:
+			msg := fednowOutgoingDoc.FedNowOutgoingMessage.FedNowCustomerCreditTransferV2
+			return xml.Marshal(fednow_incoming_external.FedNowIncoming{
+				FedNowIncomingMessage: fednow_incoming_external.FedNowIncomingMessage{
+					FedNowCustomerCreditTransferV2: &fednow_incoming_external.FedNowCustomerCreditTransferV2{
+						AppHdr:   msg.AppHdr,
+						Document: msg.Document,
+					},
+				},
+			})
+
+		case fednowOutgoingDoc.FedNowOutgoingMessage.FedNowRequestForPaymentV2 != nil:
+			msg := fednowOutgoingDoc.FedNowOutgoingMessage.FedNowRequestForPaymentV2
+			return xml.Marshal(fednow_incoming_external.FedNowIncoming{
+				FedNowIncomingMessage: fednow_incoming_external.FedNowIncomingMessage{
+					FedNowRequestForPaymentV2: &fednow_incoming_external.FedNowRequestForPaymentV2{
+						AppHdr:   msg.AppHdr,
+						Document: msg.Document,
+					},
+				},
+			})
+
+		case fednowOutgoingDoc.FedNowOutgoingMessage.FedNowRequestForPaymentResponseV2 != nil:
+			msg := fednowOutgoingDoc.FedNowOutgoingMessage.FedNowRequestForPaymentResponseV2
+			return xml.Marshal(fednow_incoming_external.FedNowIncoming{
+				FedNowIncomingMessage: fednow_incoming_external.FedNowIncomingMessage{
+					FedNowRequestForPaymentResponseV2: &fednow_incoming_external.FedNowRequestForPaymentResponseV2{
+						AppHdr:   msg.AppHdr,
+						Document: msg.Document,
+					},
+				},
+			})
 		}
 	}
 
@@ -392,6 +436,50 @@ func FlipMessageDirection(input []byte) ([]byte, error) {
 			return xml.Marshal(fednow_outgoing_external.FedNowOutgoing{
 				FedNowOutgoingMessage: fednow_outgoing_external.FedNowOutgoingMessage{
 					FedNowRequestForPaymentResponse: &fednow_outgoing_external.FedNowRequestForPaymentResponse{
+						AppHdr:   msg.AppHdr,
+						Document: msg.Document,
+					},
+				},
+			})
+
+		case fednowIncomingDoc.FedNowIncomingMessage.FedNowPaymentReturnV2 != nil:
+			msg := fednowIncomingDoc.FedNowIncomingMessage.FedNowPaymentReturnV2
+			return xml.Marshal(fednow_outgoing_external.FedNowOutgoing{
+				FedNowOutgoingMessage: fednow_outgoing_external.FedNowOutgoingMessage{
+					FedNowPaymentReturnV2: &fednow_outgoing_external.FedNowPaymentReturnV2{
+						AppHdr:   msg.AppHdr,
+						Document: msg.Document,
+					},
+				},
+			})
+
+		case fednowIncomingDoc.FedNowIncomingMessage.FedNowCustomerCreditTransferV2 != nil:
+			msg := fednowIncomingDoc.FedNowIncomingMessage.FedNowCustomerCreditTransferV2
+			return xml.Marshal(fednow_outgoing_external.FedNowOutgoing{
+				FedNowOutgoingMessage: fednow_outgoing_external.FedNowOutgoingMessage{
+					FedNowCustomerCreditTransferV2: &fednow_outgoing_external.FedNowCustomerCreditTransferV2{
+						AppHdr:   msg.AppHdr,
+						Document: msg.Document,
+					},
+				},
+			})
+
+		case fednowIncomingDoc.FedNowIncomingMessage.FedNowRequestForPaymentV2 != nil:
+			msg := fednowIncomingDoc.FedNowIncomingMessage.FedNowRequestForPaymentV2
+			return xml.Marshal(fednow_outgoing_external.FedNowOutgoing{
+				FedNowOutgoingMessage: fednow_outgoing_external.FedNowOutgoingMessage{
+					FedNowRequestForPaymentV2: &fednow_outgoing_external.FedNowRequestForPaymentV2{
+						AppHdr:   msg.AppHdr,
+						Document: msg.Document,
+					},
+				},
+			})
+
+		case fednowIncomingDoc.FedNowIncomingMessage.FedNowRequestForPaymentResponseV2 != nil:
+			msg := fednowIncomingDoc.FedNowIncomingMessage.FedNowRequestForPaymentResponseV2
+			return xml.Marshal(fednow_outgoing_external.FedNowOutgoing{
+				FedNowOutgoingMessage: fednow_outgoing_external.FedNowOutgoingMessage{
+					FedNowRequestForPaymentResponseV2: &fednow_outgoing_external.FedNowRequestForPaymentResponseV2{
 						AppHdr:   msg.AppHdr,
 						Document: msg.Document,
 					},

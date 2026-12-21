@@ -106,3 +106,49 @@ func verifyUnmarshaled(doc interface{}) bool {
 	}
 	return false
 }
+
+func TestFlipMessageDirectionEnhancedMessages(t *testing.T) {
+	names := []string{
+		"FedNowPaymentReturnV2",
+		"FedNowCustomerCreditTransferV2",
+		"FedNowRequestForPaymentV2",
+		"FedNowRequestForPaymentResponseV2",
+	}
+
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			outgoing := "<FedNowOutgoing><FedNowOutgoingMessage><" + name + "><AppHdr><BizMsgIdr>id-1</BizMsgIdr></AppHdr><Document></Document></" + name + "></FedNowOutgoingMessage></FedNowOutgoing>"
+
+			flipped, err := FlipMessageDirection([]byte(outgoing))
+			require.NoError(t, err)
+
+			var incomingDoc fednow_incoming_external.FedNowIncoming
+			require.NoError(t, xml.Unmarshal(flipped, &incomingDoc))
+			require.Equal(t, []string{name}, presentMessages(incomingDoc.FedNowIncomingMessage))
+			require.Equal(t, "id-1", appHdrID(incomingDoc.FedNowIncomingMessage, name))
+
+			flippedBack, err := FlipMessageDirection(flipped)
+			require.NoError(t, err)
+
+			var outgoingDoc fednow_outgoing_external.FedNowOutgoing
+			require.NoError(t, xml.Unmarshal(flippedBack, &outgoingDoc))
+			require.Equal(t, []string{name}, presentMessages(outgoingDoc.FedNowOutgoingMessage))
+			require.Equal(t, "id-1", appHdrID(outgoingDoc.FedNowOutgoingMessage, name))
+		})
+	}
+}
+
+func presentMessages(message any) []string {
+	v := reflect.ValueOf(message)
+	var present []string
+	for i := 0; i < v.NumField(); i++ {
+		if v.Field(i).Kind() == reflect.Ptr && !v.Field(i).IsNil() {
+			present = append(present, v.Type().Field(i).Name)
+		}
+	}
+	return present
+}
+
+func appHdrID(message any, name string) string {
+	return reflect.ValueOf(message).FieldByName(name).Elem().FieldByName("AppHdr").FieldByName("BizMsgIdr").String()
+}

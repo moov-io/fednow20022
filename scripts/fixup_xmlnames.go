@@ -265,6 +265,20 @@ var fixups = []struct {
 		},
 	},
 	{
+		path: "gen/pacs_004_001_14/models.go",
+		replacements: []replacement{
+			{
+				old: "\tPmtRtr PaymentReturnV14 `xml:\",any\"`",
+				new: "\tPmtRtr PaymentReturnV14 `xml:\"PmtRtr\"`",
+			},
+			{
+				old: `type PaymentReturnV14 struct {
+	XMLName xml.Name`,
+				new: "type PaymentReturnV14 struct {\n\tXMLName xml.Name `xml:\"PmtRtr\"`",
+			},
+		},
+	},
+	{
 		path: "gen/pacs_008_001_08/models.go",
 		replacements: []replacement{
 			{
@@ -275,6 +289,20 @@ var fixups = []struct {
 				old: `type FIToFICustomerCreditTransferV08 struct {
 	XMLName xml.Name`,
 				new: "type FIToFICustomerCreditTransferV08 struct {\n\tXMLName xml.Name `xml:\"FIToFICstmrCdtTrf\"`",
+			},
+		},
+	},
+	{
+		path: "gen/pacs_008_001_13/models.go",
+		replacements: []replacement{
+			{
+				old: "\tFIToFICstmrCdtTrf FIToFICustomerCreditTransferV13 `xml:\",any\"`",
+				new: "\tFIToFICstmrCdtTrf FIToFICustomerCreditTransferV13 `xml:\"FIToFICstmrCdtTrf\"`",
+			},
+			{
+				old: `type FIToFICustomerCreditTransferV13 struct {
+	XMLName xml.Name`,
+				new: "type FIToFICustomerCreditTransferV13 struct {\n\tXMLName xml.Name `xml:\"FIToFICstmrCdtTrf\"`",
 			},
 		},
 	},
@@ -321,6 +349,20 @@ var fixups = []struct {
 		},
 	},
 	{
+		path: "gen/pain_013_001_11/models.go",
+		replacements: []replacement{
+			{
+				old: "\tCdtrPmtActvtnReq CreditorPaymentActivationRequestV11 `xml:\",any\"`",
+				new: "\tCdtrPmtActvtnReq CreditorPaymentActivationRequestV11 `xml:\"CdtrPmtActvtnReq\"`",
+			},
+			{
+				old: `type CreditorPaymentActivationRequestV11 struct {
+	XMLName xml.Name`,
+				new: "type CreditorPaymentActivationRequestV11 struct {\n\tXMLName xml.Name `xml:\"CdtrPmtActvtnReq\"`",
+			},
+		},
+	},
+	{
 		path: "gen/pain_014_001_07/models.go",
 		replacements: []replacement{
 			{
@@ -331,6 +373,20 @@ var fixups = []struct {
 				old: `type CreditorPaymentActivationRequestStatusReportV07 struct {
 	XMLName xml.Name`,
 				new: "type CreditorPaymentActivationRequestStatusReportV07 struct {\n\tXMLName xml.Name `xml:\"CdtrPmtActvtnReqStsRpt\"`",
+			},
+		},
+	},
+	{
+		path: "gen/pain_014_001_11/models.go",
+		replacements: []replacement{
+			{
+				old: "\tCdtrPmtActvtnReqStsRpt CreditorPaymentActivationRequestStatusReportV11 `xml:\",any\"`",
+				new: "\tCdtrPmtActvtnReqStsRpt CreditorPaymentActivationRequestStatusReportV11 `xml:\"CdtrPmtActvtnReqStsRpt\"`",
+			},
+			{
+				old: `type CreditorPaymentActivationRequestStatusReportV11 struct {
+	XMLName xml.Name`,
+				new: "type CreditorPaymentActivationRequestStatusReportV11 struct {\n\tXMLName xml.Name `xml:\"CdtrPmtActvtnReqStsRpt\"`",
 			},
 		},
 	},

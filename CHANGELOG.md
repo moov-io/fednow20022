@@ -1,20 +1,38 @@
 ## Unreleased
 
-BREAKING CHANGES
-
-- The `ISOTime` types in `gen/camt_060_001_05`, `gen/pacs_008_001_08` and `gen/pacs_009_001_08` are removed. The `xs:time` fields now use the new `fednow.ISOTime` type. Code that converts to the old `ISOTime` types must use `fednow.ISOTime`.
+## v0.7.1 (Released 2026-12-22)
 
 BUG FIXES
 
-- `fednowtest.FlipMessageDirection` flips the FedNowPaymentReturnV2, FedNowCustomerCreditTransferV2, FedNowRequestForPaymentV2 and FedNowRequestForPaymentResponseV2 messages. Before, it returned these messages without a change.
-- Fix `xs:time` values that were lost when decoding and written as empty elements when encoding. The fields are `TimePeriodDetails1.FrTm` and `ToTm` in camt.060, and `SettlementTimeRequest2.CLSTm`, `TillTm`, `FrTm` and `RjctTm` in pacs.008 and pacs.009.
-- `fednow.ISOTime` has `MarshalText`, `UnmarshalText`, `MarshalXML` and `UnmarshalXML`. It writes `hh:mm:ss` with the UTC offset of the value, like `fednow.ISODateTime`. It removes the white space around a value, and it rejects an offset that is out of range (more than 14:00, or more than 59 minutes).
-- `fednow.ISOTime` accepts `24:00:00` (midnight at the end of the day), with or without a UTC offset. It accepts hour 24 only when the minutes, the seconds and the fraction are zero. Before, a message with this value did not decode. It writes `00:00:00` with the UTC offset of the value. The XML for other `xs:time` values does not change: `hh:mm:ss` with a UTC offset and with no fractional seconds.
-- Fix the XML for the enhanced messages (pacs.008.001.13, pacs.004.001.14, pain.013.001.11 and pain.014.001.11). Their `Document` was written without the `xmlns` attribute, so the message was not in the ISO 20022 namespace. It is now written with the namespace, like the other messages.
+- Write the `xmlns` attribute on the `Document` element of the enhanced messages (pacs.008.001.13, pacs.004.001.14, pain.013.001.11 and pain.014.001.11). Their `Document` was written without the `xmlns` attribute, so the message was not in the ISO 20022 namespace. It is now written with the namespace, like the other messages. (#79)
+- `fednowtest.FlipMessageDirection` flips the FedNowPaymentReturnV2, FedNowCustomerCreditTransferV2, FedNowRequestForPaymentV2 and FedNowRequestForPaymentResponseV2 messages. Before, it returned these messages without a change. (#80)
 
 BUILD
 
-- `scripts/fixup_imports.go` fails when a text replacement matches no file in `gen/`.
+- Update the GitHub Actions workflow dependencies. (#78)
+
+## v0.7.0 (Released 2026-12-15)
+
+IMPROVEMENTS
+
+- Add the enhanced (V2) messages to the incoming and outgoing envelopes: FedNowCustomerCreditTransferV2 (pacs.008.001.13), FedNowPaymentReturnV2 (pacs.004.001.14), FedNowRequestForPaymentV2 (pain.013.001.11) and FedNowRequestForPaymentResponseV2 (pain.014.001.11). The original message types do not change. (#77)
+
+## v0.6.0 (Released 2026-12-10)
+
+BREAKING CHANGES
+
+- The `ISOTime` types in `gen/camt_060_001_05`, `gen/pacs_008_001_08` and `gen/pacs_009_001_08` are removed. The `xs:time` fields now use the new `fednow.ISOTime` type. Code that converts to the old `ISOTime` types must use `fednow.ISOTime`. (#75)
+
+BUG FIXES
+
+- Fix `xs:time` values that were lost when decoding and written as empty elements when encoding. The fields are `TimePeriodDetails1.FrTm` and `ToTm` in camt.060, and `SettlementTimeRequest2.CLSTm`, `TillTm`, `FrTm` and `RjctTm` in pacs.008 and pacs.009. (#75)
+- `fednow.ISOTime` has `MarshalText`, `UnmarshalText`, `MarshalXML` and `UnmarshalXML`. It writes `hh:mm:ss` with the UTC offset of the value, like `fednow.ISODateTime`. It removes the white space around a value, and it rejects an offset that is out of range (more than 14:00, or more than 59 minutes). (#75)
+- `fednow.ISOTime` accepts `24:00:00` (midnight at the end of the day), with or without a UTC offset. It accepts hour 24 only when the minutes, the seconds and the fraction are zero. Before, a message with this value did not decode. It writes `00:00:00` with the UTC offset of the value. The XML for other `xs:time` values does not change: `hh:mm:ss` with a UTC offset and with no fractional seconds. (#76)
+
+BUILD
+
+- `scripts/fixup_imports.go` fails when a text replacement matches no file in `gen/`. (#75)
+- Use Dependabot for GitHub Actions updates, and update the zizmor workflow pin. (#73, #74)
 
 ## v0.5.0 (Released 2026-12-02)
 

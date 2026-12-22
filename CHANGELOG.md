@@ -1,5 +1,9 @@
 ## Unreleased
 
+BREAKING CHANGES
+
+- `fednowtest.FlipMessageDirection` returns `nil` and an error that matches the new `fednowtest.ErrUnsupportedMessage` when the message is not supported, or when the root element is not `FedNowIncoming` or `FedNowOutgoing`. If the root element cannot be read, or if a `FedNowIncoming` or `FedNowOutgoing` envelope does not decode, it returns a decode error. Before, it returned the input without a change and no error.
+
 BUG FIXES
 
 - Write the `xmlns="urn:fednow:outgoing:v001"` attribute on the `FedNowOutgoing` root element. Before, the encoder wrote `<FedNowOutgoing>` with no namespace, so the XML did not validate against `xsd/fednow-outgoing_external.xsd`. `scripts/fixup_imports.go` now writes `gen/fednow_outgoing_external/marshal.go`, and it also writes the `marshal.go` files of `gen/fednow_incoming_external` and `gen/head_001_001_02`, so a clean generation keeps them.

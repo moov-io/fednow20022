@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/moov-io/fednow20022/gen/fednow_incoming_external"
@@ -151,4 +152,80 @@ func presentMessages(message any) []string {
 
 func appHdrID(message any, name string) string {
 	return reflect.ValueOf(message).FieldByName(name).Elem().FieldByName("AppHdr").FieldByName("BizMsgIdr").String()
+}
+
+func TestFlipMessageDirectionUnsupportedMessages(t *testing.T) {
+	envelope := func(root, name string) string {
+		return "<" + root + "><" + root + "Message><" + name + "><AppHdr><BizMsgIdr>id-1</BizMsgIdr></AppHdr><Document></Document></" + name + "></" + root + "Message></" + root + ">"
+	}
+
+	cases := []struct {
+		name  string
+		input string
+	}{
+		{"outgoing camt.052 details report", envelope("FedNowOutgoing", "FedNowAccountActivityDetailsReport")},
+		{"outgoing camt.052 totals report", envelope("FedNowOutgoing", "FedNowAccountActivityTotalsReport")},
+		{"outgoing camt.052 balance report", envelope("FedNowOutgoing", "FedNowAccountBalanceReport")},
+		{"outgoing camt.054 notification", envelope("FedNowOutgoing", "AccountDebitCreditNotification")},
+		{"outgoing admi.011", envelope("FedNowOutgoing", "FedNowSystemResponse")},
+		{"outgoing admi.998", envelope("FedNowOutgoing", "FedNowParticipantFile")},
+		{"incoming admi.006", envelope("FedNowIncoming", "FedNowRetrievalRequest")},
+		{"incoming camt.060", envelope("FedNowIncoming", "FedNowAccountReportingRequest")},
+		{"empty outgoing envelope", "<FedNowOutgoing><FedNowOutgoingMessage></FedNowOutgoingMessage></FedNowOutgoing>"},
+		{"not a FedNow envelope", "<Document></Document>"},
+		{"outgoing key exchange", envelope("FedNowOutgoing", "FedNowOutgoingMessageSignatureManagement")},
+		{"incoming key exchange", envelope("FedNowIncoming", "FedNowIncomingMessageSignatureManagement")},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			out, err := FlipMessageDirection([]byte(tc.input))
+			require.ErrorIs(t, err, ErrUnsupportedMessage)
+			require.Nil(t, out)
+		})
+	}
+
+	// The admi.998 sample is an outgoing message that is not supported.
+	bs, err := os.ReadFile(filepath.Join("..", "..", "testdata", "fednow-sample-message-admi998.xml"))
+	require.NoError(t, err)
+	out, err := FlipMessageDirection(bs)
+	require.ErrorIs(t, err, ErrUnsupportedMessage)
+	require.Nil(t, out)
+
+	// A supported message with a namespace prefix still flips.
+	bs, err = os.ReadFile(filepath.Join("..", "..", "testdata", "fednow-sample-message-outgoing-pacs002.xml"))
+	require.NoError(t, err)
+	prefixed := strings.Replace(string(bs), `<FedNowOutgoing xmlns="urn:fednow:outgoing:v001"`, `<f:FedNowOutgoing xmlns:f="urn:fednow:outgoing:v001"`, 1)
+	prefixed = strings.Replace(prefixed, "</FedNowOutgoing>", "</f:FedNowOutgoing>", 1)
+	require.NotEqual(t, string(bs), prefixed)
+	out, err = FlipMessageDirection([]byte(prefixed))
+	require.NoError(t, err)
+	var incomingDoc fednow_incoming_external.FedNowIncoming
+	require.NoError(t, xml.Unmarshal(out, &incomingDoc))
+	require.NotNil(t, incomingDoc.FedNowIncomingMessage.FedNowPaymentStatus)
+}
+
+// TestFlipMessageDirectionDecodeErrors checks that input whose root element
+// cannot be read, and a supported message that does not decode, return the
+// decode error, and not ErrUnsupportedMessage.
+func TestFlipMessageDirectionDecodeErrors(t *testing.T) {
+	bs, err := os.ReadFile(filepath.Join("..", "..", "testdata", "sample-participant-to-fednow-message.xml"))
+	require.NoError(t, err)
+	s := string(bs)
+	start := strings.Index(s, "<CreDt>")
+	end := strings.Index(s, "</CreDt>")
+	require.True(t, start >= 0 && end > start)
+
+	for _, input := range []string{
+		"not xml",
+		"",
+		"<FedNowIncoming><a>",
+		s[:len(s)/2],
+		s[:start] + "<CreDt>not-a-date" + s[end:],
+	} {
+		out, err := FlipMessageDirection([]byte(input))
+		require.Error(t, err, "%.40s", input)
+		require.NotErrorIs(t, err, ErrUnsupportedMessage, "%.40s", input)
+		require.Nil(t, out)
+	}
 }

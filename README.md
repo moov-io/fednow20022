@@ -168,7 +168,9 @@ The `pkg/fednow` package has helpers for FedNow messages:
 - `fednow.Amount` is a `float64` type with `MarshalText` and `Validate`. It is not used in the generated code. The amounts in the generated types are strings.
 - `fednow.IsError(code)` returns the description and the level of a status reason code, or nil if it does not know the code. It knows ISO 20022 status reason codes and TCH RTP codes. It does not know the FedNow codes, such as `E990` and `T505`, and it returns nil for them.
 
-The `pkg/fednowtest` package has `fednowtest.FlipMessageDirection(xml)`. It changes a message from the outgoing envelope to the incoming envelope, or from incoming to outgoing, so that you can use a message that you sent as a message that you receive in tests. It supports only some messages.
+The `pkg/fednowtest` package has `fednowtest.FlipMessageDirection(xml)`. It changes a message from the outgoing envelope to the incoming envelope, or from incoming to outgoing, so that you can use a message that you sent as a message that you receive in tests.
+
+`FlipMessageDirection` supports these messages in both directions: `FedNowMessageReject`, `FedNowParticipantBroadcast` (`FedNowBroadcast` in the outgoing envelope), `FedNowReceiptAcknowledgement`, `FedNowInformationRequest`, `FedNowAdditionalPaymentInformation`, `FedNowInformationRequestResponse`, `FedNowRequestForPaymentCancellationRequestResponse`, `FedNowReturnRequestResponse`, `FedNowRequestForPaymentCancellationRequest`, `FedNowReturnRequest`, `FedNowPaymentStatus`, `FedNowPaymentReturn`, `FedNowCustomerCreditTransfer`, `FedNowInstitutionCreditTransfer`, `FedNowPaymentStatusRequest`, `FedNowRequestForPayment`, `FedNowRequestForPaymentResponse`, `FedNowPaymentReturnV2`, `FedNowCustomerCreditTransferV2`, `FedNowRequestForPaymentV2` and `FedNowRequestForPaymentResponseV2`. For other messages, for example the camt.052 reports and the camt.054 notification, it returns an error that matches `fednowtest.ErrUnsupportedMessage`.
 
 ### Validation
 

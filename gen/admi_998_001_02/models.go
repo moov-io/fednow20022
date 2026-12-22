@@ -45,6 +45,8 @@ type ProprietaryData5 struct {
 
 type SupplementaryDataEnvelope1 struct {
 	XMLName xml.Name
+
+	InnerXML string `xml:",innerxml"`
 }
 
 // XSD SimpleType declarations

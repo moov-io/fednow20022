@@ -91,6 +91,33 @@ func TestParticipantFile(t *testing.T) {
 	require.Equal(t, []string{"CTRO", "CTSR", "RFPR"}, toString(profiles[7].Svcs))
 }
 
+// TestParticipantFileSupplementaryData checks that the content of <Data> in
+// the admi.998 participant file is kept when the message is decoded and
+// written again, and that the content decodes as the supplementary document.
+func TestParticipantFileSupplementaryData(t *testing.T) {
+	bs, err := os.ReadFile(filepath.Join("..", "testdata", "fednow-sample-message-admi998.xml"))
+	require.NoError(t, err)
+
+	var outer fednow_outgoing_external.FedNowOutgoing
+	require.NoError(t, xml.Unmarshal(bs, &outer))
+
+	data := outer.FedNowOutgoingMessage.FedNowParticipantFile.Document.AdmstnPrtryMsg.PrtryData.Data
+	require.Contains(t, data.InnerXML, "<PtcptFile>")
+
+	var inner sup_FedNowParticipantFile_admi_998_001_02.Document
+	require.NoError(t, xml.Unmarshal([]byte(data.InnerXML), &inner))
+	require.Len(t, inner.Admi998SuplDataV01.PtcptFile.PtcptPrfl, 8)
+
+	out, err := xml.Marshal(outer)
+	require.NoError(t, err)
+
+	var again fednow_outgoing_external.FedNowOutgoing
+	require.NoError(t, xml.Unmarshal(out, &again))
+	var innerAgain sup_FedNowParticipantFile_admi_998_001_02.Document
+	require.NoError(t, xml.Unmarshal([]byte(again.FedNowOutgoingMessage.FedNowParticipantFile.Document.AdmstnPrtryMsg.PrtryData.Data.InnerXML), &innerAgain))
+	require.Equal(t, inner, innerAgain)
+}
+
 func toString[T ~string](input []T) []string {
 	out := make([]string, len(input))
 	for idx := range input {

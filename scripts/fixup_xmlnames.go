@@ -14,6 +14,10 @@
 // encoding/xml ignores unexported fields, so these fields are never set or
 // written, and go vet reports each of them ("struct field innerXml has xml
 // tag but is not exported").
+//
+// It also adds an exported InnerXML field to SupplementaryDataEnvelope1 in
+// gen/admi_998_001_02, so that the xs:any content of the participant file is
+// kept. See addSupplementaryDataInnerXML.
 package main
 
 import (
@@ -440,7 +444,45 @@ func main() {
 		os.Exit(1)
 	}
 
+	// Keep the content of the xs:any element in the admi.998 supplementary data.
+	if err := addSupplementaryDataInnerXML(supplementaryDataPath); err != nil {
+		fmt.Fprintf(os.Stderr, "ERROR: %v\n", err)
+		os.Exit(1)
+	}
+
 	fmt.Println("XML name fixups completed.")
+}
+
+const supplementaryDataPath = "gen/admi_998_001_02/models.go"
+
+const supplementaryDataEmpty = "type SupplementaryDataEnvelope1 struct {\n\tXMLName xml.Name\n}"
+
+const supplementaryDataInnerXML = `type SupplementaryDataEnvelope1 struct {
+	XMLName xml.Name
+
+	InnerXML string ` + "`" + `xml:",innerxml"` + "`" + `
+}`
+
+// addSupplementaryDataInnerXML adds an exported InnerXML field to
+// SupplementaryDataEnvelope1 in the admi.998 models. The XSD type has an
+// xs:any element, and the generator writes an empty struct for it. Without
+// the field, the content of <Data> is lost when the message is decoded and
+// written again. The function does nothing if the field is already there, and
+// it fails if the struct is not found.
+func addSupplementaryDataInnerXML(path string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	content := string(data)
+	if strings.Contains(content, supplementaryDataInnerXML) {
+		return nil
+	}
+	if strings.Count(content, supplementaryDataEmpty) != 1 {
+		return fmt.Errorf("%s: expected one empty SupplementaryDataEnvelope1 struct", path)
+	}
+	content = strings.Replace(content, supplementaryDataEmpty, supplementaryDataInnerXML, 1)
+	return os.WriteFile(path, []byte(content), 0644)
 }
 
 const innerXMLField = "\tinnerXml string `xml:\",innerxml\"`\n"

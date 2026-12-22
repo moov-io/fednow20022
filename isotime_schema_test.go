@@ -13,6 +13,7 @@ import (
 	"github.com/moov-io/fednow20022/gen/fednow_outgoing_external"
 	"github.com/moov-io/fednow20022/gen/pacs_008_001_08"
 	"github.com/moov-io/fednow20022/pkg/fednow"
+	"github.com/moov-io/fednow20022/pkg/fednowtest"
 )
 
 // validateWithXSD checks bs with xmllint against the XSD file.
@@ -83,21 +84,14 @@ func TestSampleFilesValidateAfterEncoding(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			if name == "fednow-sample-message-admi998.xml" {
-				// Known problem, not part of this change: the encoder writes the
-				// supplementary data in <Data> as an empty element.
-				t.Skip("the encoder drops the supplementary data of the participant file")
+			if !bytes.HasPrefix(out, []byte(`<FedNowOutgoing xmlns="urn:fednow:outgoing:v001">`)) {
+				t.Fatalf("unexpected root element: %.60s", out)
 			}
-
-			// Known problem, not part of this change: the encoder writes the
-			// FedNowOutgoing root element with no namespace, but the XSD requires
-			// urn:fednow:outgoing:v001. Add the namespace to validate the content.
-			root := []byte("<FedNowOutgoing>")
-			if !bytes.HasPrefix(out, root) {
-				t.Fatalf("unexpected root element: %.40s", out)
-			}
-			out = append([]byte(`<FedNowOutgoing xmlns="urn:fednow:outgoing:v001">`), out[len(root):]...)
 			validateWithXSD(t, out, "fednow-outgoing_external.xsd")
+
+			if name == "fednow-sample-message-admi998.xml" && !bytes.Contains(out, []byte("<PtcptFile>")) {
+				t.Fatal("the participant file content in <Data> was lost")
+			}
 		})
 	}
 }
@@ -169,4 +163,40 @@ func TestISOTimeOutputValidates(t *testing.T) {
 			validateWithXSD(t, out, "fednow-incoming_external.xsd")
 		})
 	}
+}
+
+// TestOutgoingEnvelopeNamespace checks that a FedNowOutgoing message that is
+// made in code, and a message that FlipMessageDirection changes to the
+// outgoing envelope, are written with the urn:fednow:outgoing:v001 namespace
+// and validate against the XSD.
+func TestOutgoingEnvelopeNamespace(t *testing.T) {
+	t.Run("from scratch", func(t *testing.T) {
+		doc := fednow_outgoing_external.FedNowOutgoing{
+			FedNowOutgoingMessage: fednow_outgoing_external.FedNowOutgoingMessage{
+				FedNowSystemResponse: &fednow_outgoing_external.FedNowSystemResponse{},
+			},
+		}
+		out, err := xml.MarshalIndent(doc, "", "  ")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.HasPrefix(out, []byte(`<FedNowOutgoing xmlns="urn:fednow:outgoing:v001">`)) {
+			t.Fatalf("unexpected root element: %.60s", out)
+		}
+	})
+
+	t.Run("flipped", func(t *testing.T) {
+		bs, err := os.ReadFile(filepath.Join("testdata", "sample-participant-to-fednow-message.xml"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := fednowtest.FlipMessageDirection(bs)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.HasPrefix(out, []byte(`<FedNowOutgoing xmlns="urn:fednow:outgoing:v001">`)) {
+			t.Fatalf("unexpected root element: %.60s", out)
+		}
+		validateWithXSD(t, out, "fednow-outgoing_external.xsd")
+	})
 }

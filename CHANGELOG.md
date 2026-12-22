@@ -1,5 +1,10 @@
 ## Unreleased
 
+BUG FIXES
+
+- Write the `xmlns="urn:fednow:outgoing:v001"` attribute on the `FedNowOutgoing` root element. Before, the encoder wrote `<FedNowOutgoing>` with no namespace, so the XML did not validate against `xsd/fednow-outgoing_external.xsd`. `scripts/fixup_imports.go` now writes `gen/fednow_outgoing_external/marshal.go`, and it also writes the `marshal.go` files of `gen/fednow_incoming_external` and `gen/head_001_001_02`, so a clean generation keeps them.
+- Keep the content of the `<Data>` element in admi.998. `SupplementaryDataEnvelope1` in `gen/admi_998_001_02` has a new `InnerXML` field, so the participant file is not lost when the message is decoded and written again. Decode `InnerXML` with `xml.Unmarshal` into `sup_FedNowParticipantFile_admi_998_001_02.Document` to read the participant file.
+
 ## v0.7.1 (Released 2026-12-22)
 
 BUG FIXES

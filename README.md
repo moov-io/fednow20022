@@ -53,7 +53,7 @@ go get github.com/moov-io/fednow20022@latest
 
 ### Supported messages
 
-Each message is a Go package in `gen/`. Each package has a `Document` type for the message and the XSD is in `xsd/`. The XSD files were last updated in August 2025.
+Each message is a Go package in `gen/`. Each package has a `Document` type for the message and the XSD is in `xsd/`. The XSD files were last updated on December 15, 2026, in [#77](https://github.com/moov-io/fednow20022/pull/77). That update added the enhanced (V2) messages.
 
 | Message | Go package | Element in the envelope | Direction |
 |---------|------------|-------------------------|-----------|
@@ -74,11 +74,15 @@ Each message is a Go package in `gen/`. Each package has a `Document` type for t
 | head.001.001.02 | `gen/head_001_001_02` | `AppHdr` in each message | Incoming and outgoing |
 | pacs.002.001.10 | `gen/pacs_002_001_10` | `FedNowPaymentStatus` | Incoming and outgoing |
 | pacs.004.001.10 | `gen/pacs_004_001_10` | `FedNowPaymentReturn` | Incoming and outgoing |
+| pacs.004.001.14 | `gen/pacs_004_001_14` | `FedNowPaymentReturnV2` | Incoming and outgoing |
 | pacs.008.001.08 | `gen/pacs_008_001_08` | `FedNowCustomerCreditTransfer` | Incoming and outgoing |
+| pacs.008.001.13 | `gen/pacs_008_001_13` | `FedNowCustomerCreditTransferV2` | Incoming and outgoing |
 | pacs.009.001.08 | `gen/pacs_009_001_08` | `FedNowInstitutionCreditTransfer` | Incoming and outgoing |
 | pacs.028.001.03 | `gen/pacs_028_001_03` | `FedNowPaymentStatusRequest` | Incoming and outgoing |
 | pain.013.001.07 | `gen/pain_013_001_07` | `FedNowRequestForPayment` | Incoming and outgoing |
+| pain.013.001.11 | `gen/pain_013_001_11` | `FedNowRequestForPaymentV2` | Incoming and outgoing |
 | pain.014.001.07 | `gen/pain_014_001_07` | `FedNowRequestForPaymentResponse` | Incoming and outgoing |
+| pain.014.001.11 | `gen/pain_014_001_11` | `FedNowRequestForPaymentResponseV2` | Incoming and outgoing |
 | FedNow key exchange | `gen/FedNowKeyExchange` | `FedNowIncomingMessageSignatureManagement`, `FedNowOutgoingMessageSignatureManagement` | Incoming and outgoing |
 
 ### Envelopes
@@ -160,6 +164,9 @@ The `pkg/fednow` package has helpers for FedNow messages:
 - `fednow.MessageID(when, partyIdentification, reference)` makes a message identification from the date, your FedNow connection party identification and your reference.
 - `fednow.Eastern()` returns the US Eastern time zone.
 - `fednow.ISODate` and `fednow.ISODateTime` are the date and date time types in the generated code.
+- `fednow.ISOTime` is the time type for the `xs:time` fields in the generated code.
+- `fednow.Amount` is a `float64` type with `MarshalText` and `Validate`. It is not used in the generated code. The amounts in the generated types are strings.
+- `fednow.IsError(code)` returns the description and the level of a status reason code, or nil if it does not know the code. It knows ISO 20022 status reason codes and TCH RTP codes. It does not know the FedNow codes, such as `E990` and `T505`, and it returns nil for them.
 
 The `pkg/fednowtest` package has `fednowtest.FlipMessageDirection(xml)`. It changes a message from the outgoing envelope to the incoming envelope, or from incoming to outgoing, so that you can use a message that you sent as a message that you receive in tests. It supports only some messages.
 
